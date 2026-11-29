@@ -16,7 +16,8 @@ that text, so they match too.
 
 Source ids are the ones [`catalog-overlap.json`](catalog-overlap.md) and
 [`catalog-index.json`](catalog-index.md) use (`d:` DBT, `h:` helloAO, `p:` PKF,
-`o:` openbible / audiobiblia, `e:` eBible, `c:` CrossWire, `g:` Door43).
+`o:` openbible / audiobiblia, `e:` eBible, `c:` CrossWire, `g:` Door43, `s:` the Digital
+Bible Society's inScript).
 
 ## Shape
 
@@ -37,8 +38,8 @@ Source ids are the ones [`catalog-overlap.json`](catalog-overlap.md) and
 - **`canon`**: `nt` or `ot`. Partial (`ntp`/`otp`) DBT versions are filed
   under the plain testament here. Book coverage is in
   [`books.json`](catalog-books.md#dbt-book-coverage-from-a-fileset).
-- **`id`**: a DBT fileset id (fetch through DBT's API), or a PKF file name
-  (under `pkf/<iso>/`).
+- **`id`**: a DBT fileset id (fetch through DBT's API), a PKF file name
+  (under `pkf/<iso>/`), or an inScript id (its folder on `inscript.bible.cloud`).
 - **`path`**: an edition folder under `base`.
 
 ## Routes
@@ -54,6 +55,7 @@ source supports:
 | `helloao` | helloAO's chapter JSON | tools/verse-text's helloAO converter, then `extract_usj` |
 | `plain` | DBT's `text_plain` fileset (verse JSON) | the plain reader, `extract_plain` |
 | `pkf` | a PKF collection | not settled yet |
+| `inscript` | the Digital Bible Society's chapter HTML, `https://inscript.bible.cloud/content/texts/<id>/<ic><chapter>.html` (`ic`: the book's inScript code in [`books.json`](catalog-books.md)); verses are `span.v[data-id]`, see [`sources.md`](sources.md) | no reader in tools/verse-text yet |
 
 USX is a last resort. Where a source publishes Sofria, use that. There is no
 conversion from Sofria to USJ, and none is needed.

@@ -13,7 +13,7 @@ under (Door43's `es-419_glt` under `spa`).
 One record per edition, keyed by the source ids of
 [`catalog-overlap.json`](catalog-overlap.md) and [`text-route.json`](catalog-text-route.md)
 (`d:` DBT, `h:` helloAO, `p:` PKF, `o:` openbible / audiobiblia, `e:` eBible, `c:`
-CrossWire, `g:` Door43). It holds what is true of an edition rather than of its language:
+CrossWire, `g:` Door43, `s:` inScript). It holds what is true of an edition rather than of its language:
 its name and licence, its textual basis, how it presents psalm titles, and its writing
 system.
 
@@ -67,16 +67,18 @@ Metadata doesn't go first because it is wrong too often. Examples found on 2026-
   `translations.csv` also labels eight right-to-left editions (Hebrew, Persian, Urdu, Yiddish
   and others) Latin, and gives four Arabic-labelled ones as left to right.
 - helloAO states only a direction, never a script.
+- inScript gives `Latn` as the script of every edition, so we read only its direction.
 
 Where the text contradicts the metadata, `stated_script` keeps what the source said.
 
 The metadata read: DBT `alphabet` (bible_details), openbible's project `script` and
-`scriptDirection`, eBible's `translations.csv` (`script`, `textDirection`) and helloAO's
-`textDirection`. Script names are mapped to codes.
+`scriptDirection`, eBible's `translations.csv` (`script`, `textDirection`), helloAO's
+`textDirection` and inScript's `dir`. Script names are mapped to codes.
 
 The text read: DBT's samples of the fileset the text route names (one or more chapters per
 edition; a version's other filesets can be in another script), helloAO's chapter JSON, the
-PKF collection, and every book of the editions we republish. Script and normalization don't
+PKF collection, one inScript chapter (read live, not kept), and every book of the editions we
+republish. Script and normalization don't
 need more than a chapter.
 
 ### Mixed scripts

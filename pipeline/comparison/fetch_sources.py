@@ -67,6 +67,7 @@ import subprocess
 import sys
 import time
 import zipfile
+from html.parser import HTMLParser
 from pathlib import Path
 
 import requests
@@ -283,6 +284,65 @@ def ebible_text(iso: str, translation_id: str, book: str, chapter: int) -> str |
     if not verses:
         return None
     return normalize_chars(" ".join(v["text"] for v in verses)) or None
+
+
+INSCRIPT_TEXTS = "https://inscript.bible.cloud/content/texts"
+# Headings, the chapter number and notes are not verse text (the verse-text rule's HEADING
+# markers, as class names); verse numbers are <sup class="v-num">.
+INSCRIPT_SKIP = re.compile(r"(c|v-num|note|s[0-9]*|ms[0-9]*|mr|r|sr|sp|cl|qa|mt[0-9]*|d)")
+
+
+class _InscriptChapter(HTMLParser):
+    """Text of an inScript chapter's verses. Text after a verse's span (a poetry line that
+    goes on in the next block, as in ENGWEB REV 15:3) belongs to that verse until the next
+    one starts; text before the first verse is dropped."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.skip = []          # stack: True for an element whose text is dropped
+        self.in_verse = False
+        self.parts = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("br", "img", "hr", "meta", "link"):
+            return
+        a = dict(attrs)
+        classes = (a.get("class") or "").split()
+        if "v" in classes and a.get("data-id"):
+            self.in_verse = True
+        self.skip.append(bool(self.skip and self.skip[-1]) or tag in ("script", "style", "head")
+                         or any(INSCRIPT_SKIP.fullmatch(c) for c in classes))
+
+    def handle_endtag(self, tag):
+        if tag not in ("br", "img", "hr", "meta", "link") and self.skip:
+            self.skip.pop()
+
+    def handle_data(self, data):
+        if self.in_verse and not (self.skip and self.skip[-1]):
+            self.parts.append(data)
+
+
+def inscript_text(text_id: str, code: str, chapter: int) -> str | None:
+    """One chapter of a Digital Bible Society inScript edition (`code`: the book's inScript
+    code, fetch_inscript_cache.books), live from inscript.bible.cloud, then normalize_chars().
+    Nothing is kept on disk: the text is the publisher's, we only compare it."""
+    raw = inscript_raw(text_id, code, chapter)
+    return normalize_chars(raw) or None if raw else None
+
+
+def inscript_raw(text_id: str, code: str, chapter: int) -> str | None:
+    """The chapter's verse text as published (no normalization), or None."""
+    try:
+        r = requests.get(f"{INSCRIPT_TEXTS}/{text_id}/{code}{chapter}.html", timeout=20,
+                         headers={"User-Agent": "bcv-commons-bibles catalog"})
+    except requests.RequestException:
+        return None
+    time.sleep(0.1)
+    if r.status_code != 200 or "<html" not in r.text[:500].lower() or "section chapter" not in r.text:
+        return None
+    p = _InscriptChapter()
+    p.feed(r.content.decode("utf-8", errors="replace"))
+    return re.sub(r"\s+", " ", "".join(p.parts)).strip() or None
 
 
 def rclone_env():

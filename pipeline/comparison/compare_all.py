@@ -55,7 +55,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from compare_pkf_dbt import compare  # noqa: E402
-from fetch_sources import dbt_text, helloao_text, pkf_text, openbible_text, own_usj_text, OWN_USJ_SOURCES, rclone_env  # noqa: E402
+from fetch_sources import dbt_text, helloao_text, pkf_text, openbible_text, own_usj_text, inscript_text, OWN_USJ_SOURCES, rclone_env  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "core"))
+import fetch_inscript_cache  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "research"))
 from confirm_text_availability import resolve_fileset  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -231,6 +233,26 @@ def own_usj_by_iso(canon: str) -> dict:
     return out
 
 
+# The Digital Bible Society's inScript editions (`inscript:` / `s:`, added 2026-11-23), read
+# live from inscript.bible.cloud: tid -> {USFM book: inScript code}.
+INSCRIPT_CODES = {}
+
+
+def inscript_by_iso(canon: str) -> dict:
+    """iso -> [("inscript", DBS id)] for the inScript editions with at least one book of this
+    canon (fetch_inscript_cache.py's info files). Fills INSCRIPT_CODES."""
+    out = defaultdict(list)
+    info_dir = fetch_inscript_cache.INFO_DIR
+    for f in sorted(info_dir.glob("*.json")) if info_dir.is_dir() else []:
+        info = json.loads(f.read_text(encoding="utf-8"))
+        books = fetch_inscript_cache.books(info)
+        INSCRIPT_CODES[info["id"]] = {b: v["ic"] for b, v in books.items()}
+        has = set(books) & NT_BOOKS if canon == "nt" else set(books) - NT_BOOKS
+        if has and fetch_inscript_cache.iso(info):
+            out[fetch_inscript_cache.iso(info)].append(("inscript", info["id"]))
+    return out
+
+
 def all_candidates(catalog: dict, helloao_by_iso: dict, pkf_manifest: dict,
                     openbible_by_iso: dict, openbible_abbr: dict, canon: str, eb_by_iso: dict) -> dict:
     """iso -> (dbt_ids, hao_ids, pkf_files, ob_ids, eb_ids), restricted to isos with
@@ -297,7 +319,11 @@ def process_language(iso: str, canon: str, dbt_ids: dict, hao_ids: list, pkf_fil
         (texts.__setitem__(f"openbible:{abbr}", t) if t else failed.append(f"openbible:{abbr}"))
 
     for source, tid in eb_ids:
-        t = own_usj_text(source, iso, tid, book, chapter)
+        if source == "inscript":
+            code = INSCRIPT_CODES.get(tid, {}).get(book)
+            t = inscript_text(tid, code, chapter) if code else None
+        else:
+            t = own_usj_text(source, iso, tid, book, chapter)
         (texts.__setitem__(f"{source}:{tid}", t) if t else failed.append(f"{source}:{tid}"))
 
     pkf_source_ref = None
@@ -374,8 +400,11 @@ def main():
         if OPENBIBLE_EDITIONS_FILE.exists() else {}
     )
 
+    own_ids = own_usj_by_iso(canon)
+    for iso, ids in inscript_by_iso(canon).items():
+        own_ids[iso] = own_ids.get(iso, []) + ids
     candidates = all_candidates(catalog, helloao_by_iso, pkf_manifest, openbible_by_iso, openbible_abbr, canon,
-                                own_usj_by_iso(canon))
+                                own_ids)
     if iso_filter:
         candidates = {iso: v for iso, v in candidates.items() if iso in iso_filter}
 

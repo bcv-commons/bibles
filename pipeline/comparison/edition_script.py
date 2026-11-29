@@ -19,6 +19,7 @@ Text read per source (one or more chapters; script and normalization don't need 
   versification and comparison steps fetched; an edition with none gets its first chapter.
 - p: the cached PKF collection (api-cache/pkf), decoded into a temporary directory that is
   deleted straight after (PKF text is never kept; only this verdict is published).
+- s: one chapter of the inScript edition, read live from inscript.bible.cloud and not kept.
 - o, e, c, g: every book of our own USJ under export/. Its normalization is the source's: on
   every openbible edition, the USFM zip and our USJ have the same normalization (2026-10-26).
 
@@ -60,8 +61,10 @@ from paths import (API_CACHE, CATALOG_DIR, COMPARISON_RESULTS_DIR, DOWNLOADS, EX
                    OPENBIBLE_EDITIONS_FILE, REPO_ROOT, TEXT_DIR)
 sys.path.insert(0, str(REPO_ROOT / "pipeline" / "core"))
 import download_language_content as dl  # noqa: E402
+import fetch_inscript_cache  # noqa: E402
 sys.path.insert(0, str(REPO_ROOT / "tools" / "verse-text" / "python"))
 from verse_text import extract_sofria, extract_usj  # noqa: E402
+from fetch_sources import inscript_raw  # noqa: E402
 
 OUT = COMPARISON_RESULTS_DIR / "edition-script.json"
 TEXT_ROUTE_FILE = CATALOG_DIR / "text-route.json"
@@ -254,6 +257,14 @@ def own_texts(path: str) -> list[str]:
     return out
 
 
+def inscript_texts(tid: str) -> list[str]:
+    """One chapter, live from inscript.bible.cloud (not kept)."""
+    books = fetch_inscript_cache.books(json.loads((fetch_inscript_cache.INFO_DIR / f"{tid}.json").read_text(encoding="utf-8")))
+    b = next((books[x] for x in NT_FIRST if books.get(x, {}).get("ch")), None) or next((v for v in books.values() if v["ch"]), None)
+    text = inscript_raw(tid, b["ic"], b["ch"][0]) if b else None
+    return [text] if text else []
+
+
 def texts_for(sid: str, iso: str, route: dict) -> list[str]:
     src, eid = sid.split(":", 1)
     if src == "d":
@@ -262,6 +273,8 @@ def texts_for(sid: str, iso: str, route: dict) -> list[str]:
         return helloao_texts(eid)
     if src == "p":
         return pkf_texts(iso, route["id"])
+    if src == "s":
+        return inscript_texts(eid)
     return own_texts(route["path"])
 
 
@@ -360,6 +373,9 @@ def stated_metadata() -> dict:
     with open(API_CACHE / "ebible" / "translations.csv", encoding="utf-8-sig") as fh:
         for row in csv.DictReader(fh):
             out[f"e:{row['translationId']}"] = (script_code(row["script"]), row["textDirection"] or None)
+    for f in fetch_inscript_cache.INFO_DIR.glob("*.json"):
+        i = json.loads(f.read_text(encoding="utf-8"))
+        out[f"s:{f.stem}"] = (None, i.get("dir") or None)  # `script` is Latn on every edition (2026-11-23)
     return out
 
 

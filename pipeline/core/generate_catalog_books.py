@@ -18,6 +18,9 @@ Source: purely local, already-cached data — no live fetch happens here
                out of each book's own USFM header markers (\\h/\\toc1/
                \\toc2), the same real data already fetched for book-
                coverage classification, not a new network round-trip.
+  - inScript:  internal-data/api-cache/inscript/info/<ID>.json (fetch_inscript_cache.py,
+               the Digital Bible Society's reader) + api-cache/dbs/bibles/<ID>.json for the
+               copyright (added 2026-11-23)
 
 Deliberately NOT a forced common shape across sources — DBT's free-text
 `mark` field is passed through verbatim rather than parsed into a
@@ -424,6 +427,51 @@ def load_openbible():
     return out
 
 
+# ---- inScript (Digital Bible Society) ----
+
+def load_inscript():
+    """iso -> {"s:<DBS id>": {...}} from fetch_inscript_cache.py's info/<ID>.json. Each book
+    row also carries `ic`, inScript's own code for the book (its chapter files are
+    <ID>/<ic><chapter>.html). The copyright is DBS's own record of the edition
+    (api-cache/dbs/bibles/<ID>.json, fetch_dbs_cache.py), where it has one."""
+    from fetch_inscript_cache import INFO_DIR, books as inscript_books, iso as inscript_iso
+    out = {}
+    if not INFO_DIR.is_dir():
+        print("[catalog-books] WARNING: no inScript cache — run make fetch-inscript", file=sys.stderr)
+        return out
+    for f in sorted(INFO_DIR.glob("*.json")):
+        info = json.loads(f.read_text(encoding="utf-8"))
+        tid, iso = info.get("id"), inscript_iso(info)
+        if not tid or not iso:
+            continue
+        entry = {"n": info.get("nameEnglish") or info.get("name") or tid}
+        if info.get("name") and info["name"] != entry["n"]:
+            entry["nv"] = info["name"]
+        dbs_path = API_CACHE / "dbs" / "bibles" / f"{tid}.json"
+        dbs = json.loads(dbs_path.read_text(encoding="utf-8")) if dbs_path.exists() else {}
+        if isinstance(dbs, dict) and dbs.get("copyright"):
+            entry["license"] = {"copyright": dbs["copyright"]}
+        if isinstance(dbs, dict) and isinstance(dbs.get("year"), int):
+            entry["year"] = dbs["year"]
+        if info.get("dir"):
+            entry["dir"] = info["dir"]
+        rows = []
+        for code, b in inscript_books(info).items():
+            row = {"code": code, "n": b["n"], "ns": b["n"], "ic": b["ic"]}
+            t = testament_of(code)
+            if t:
+                row["t"] = t
+            if b["ch"]:
+                row["c"] = len(b["ch"])
+                if b["ch"] != list(range(1, len(b["ch"]) + 1)):
+                    row["ch"] = b["ch"]
+            rows.append(row)
+        if rows:
+            entry["books"] = rows
+            out.setdefault(iso, {})[f"s:{tid}"] = entry
+    return out
+
+
 def merge(*sources):
     merged = {}
     for source in sources:
@@ -437,7 +485,8 @@ def main():
     pkf = load_pkf()
     helloao = load_helloao()
     openbible = load_openbible()
-    merged = merge(dbt, pkf, helloao, openbible)
+    inscript = load_inscript()
+    merged = merge(dbt, pkf, helloao, openbible, inscript)
 
     written = 0
     for iso, entries in sorted(merged.items()):
@@ -450,7 +499,7 @@ def main():
         written += 1
 
     print(f"[catalog-books] {len(dbt)} iso with DBT, {len(pkf)} with PKF, {len(helloao)} with helloAO, "
-          f"{len(openbible)} with openbible -> {written} books.json files under {BOOKS_OUT_DIR}")
+          f"{len(openbible)} with openbible, {len(inscript)} with inScript -> {written} books.json files under {BOOKS_OUT_DIR}")
 
 
 if __name__ == "__main__":

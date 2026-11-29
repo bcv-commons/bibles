@@ -24,6 +24,8 @@ audiobiblia, e: eBible, c: CrossWire). Routes, in order of preference (agreed wi
   the version but dbt/_catalog.json does, and the comparison read it as plain text.
 - pkf: a PKF collection (`id`, the .pkf file under cdn.bibel.wiki/pkf/<iso>/). Its reading
   route is not settled yet.
+- inscript: the Digital Bible Society's inScript chapter HTML (`id`, the DBS id), read from
+  inscript.bible.cloud directly (added 2026-11-23). No reader in tools/verse-text yet.
 
 Usage: python3 generate_text_route.py [--out PATH]
 """
@@ -46,6 +48,8 @@ ROUTES = {
     "helloao": "helloAO chapter JSON through tools/verse-text's converter, then extract_usj",
     "plain": "plain verse text; read with tools/verse-text's plain reader",
     "pkf": "a PKF collection; reading route not settled yet",
+    "inscript": "the Digital Bible Society's chapter HTML, https://inscript.bible.cloud/content/texts/<id>/<ic><chapter>.html "
+                "(ic: the book's inScript code in books.json); verses are span.v[data-id]; not yet in tools/verse-text",
 }
 
 
@@ -95,7 +99,7 @@ def from_overlap(entries: dict) -> None:
     """catalog/overlap.json can file an edition under another (iso, canon) than its own
     files suggest (an iso it was matched under, or a testament helloAO's completeness file
     doesn't flag): give those rows the same route, so every reachable id there has one."""
-    ours = {i: r for v in entries.values() for i, r in v.items() if i[0] in "oec"}
+    ours = {i: r for v in entries.values() for i, r in v.items() if i[0] in "oecs"}
     overlap = json.loads((CATALOG_DIR / "overlap.json").read_text())["entries"]
     for key, clusters in overlap.items():
         for c in clusters:
@@ -134,6 +138,20 @@ def pkf(entries: dict) -> None:
                 entries.setdefault(f"{iso}:{canon}", {}).setdefault(f"p:{iso.upper()}PKF", {"route": "pkf", "id": c["pkf"]})
 
 
+def inscript(entries: dict) -> None:
+    """The Digital Bible Society's inScript editions: chapter HTML read from
+    inscript.bible.cloud directly. `id` is the DBS id; each book's inScript code is `ic` in
+    books.json."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "core"))
+    from fetch_inscript_cache import INFO_DIR, books, iso
+    for f in sorted(INFO_DIR.glob("*.json")) if INFO_DIR.is_dir() else []:
+        info = json.loads(f.read_text(encoding="utf-8"))
+        have, code = set(books(info)), iso(info)
+        for canon, has in (("nt", have & NT), ("ot", have - NT)):
+            if has and code:
+                entries.setdefault(f"{code}:{canon}", {})[f"s:{info['id']}"] = {"route": "inscript", "id": info["id"]}
+
+
 def main():
     args = sys.argv[1:]
     out = Path(args[args.index("--out") + 1]) if "--out" in args else CATALOG_DIR / "text-route.json"
@@ -148,6 +166,7 @@ def main():
     own(entries, "crosswire", "c", "sofria")
     own(entries, "door43", "g", "sofria")
     pkf(entries)
+    inscript(entries)
     from_overlap(entries)
     doc = {"schema_version": 1, "generated_at": date.today().isoformat(), "base": "https://cdn.bibel.wiki/", "routes": ROUTES,
            "entries": {k: dict(sorted(v.items())) for k, v in sorted(entries.items())}}

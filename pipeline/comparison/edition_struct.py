@@ -68,6 +68,16 @@ def pkf_record(iso: str, pkf_manifest: dict) -> dict:
     return {"iso": iso, "provider": "PKF", "name": entry.get("nm"), "license": None}
 
 
+def inscript_record(text_id: str, iso: str) -> dict:
+    """A Digital Bible Society inScript edition: its info.json, and the copyright from DBS's
+    data repo (api-cache/dbs/bibles), as DBT's `mark`."""
+    info = _load_json(edition_script.fetch_inscript_cache.INFO_DIR / f"{text_id}.json")
+    dbs = _load_json(API_CACHE / "dbs" / "bibles" / f"{text_id}.json")
+    dbs = next((r for r in dbs if isinstance(r, dict)), {}) if isinstance(dbs, list) else dbs
+    return {"iso": iso, "provider": "Digital Bible Society (inScript)",
+            "name": info.get("nameEnglish") or info.get("name"), "license": dbs.get("copyright")}
+
+
 def openbible_record(project_id: str, abbr: str, iso: str, edition: dict) -> dict:
     """`edition` is the project's openbible-editions.json entry: an edition we don't publish
     carries `published: false` and the reason (nd_license, no_source, not_built)."""
@@ -143,7 +153,7 @@ def main() -> None:
                 add(f"o:{abbr}", openbible_record(project_id, abbr, iso, openbible_abbr.get(project_id, {})),
                     f"{iso}:openbible:{abbr}")
     # Editions only text-route.json lists: the ones we republish from eBible, CrossWire and Door43
-    # (and audiobiblia's two), and DBT versions that only text-route.json found (e.g.
+    # (and audiobiblia's two), inScript's, and DBT versions that only text-route.json found (e.g.
     # not_in_fileset_listing), which all_candidates() doesn't return.
     for edition_id, (iso, route) in edition_script.editions().items():
         if edition_id in editions:
@@ -156,6 +166,8 @@ def main() -> None:
             add(edition_id, dbt_record(eid, iso), f"{iso}:dbt:{eid}")
         elif src == "h":
             add(edition_id, helloao_record(eid, iso, helloao_translations), f"{iso}:helloao:{eid}")
+        elif src == "s":
+            add(edition_id, inscript_record(eid, iso), f"{iso}:inscript:{eid}")
 
     retired = CATALOG_DIR / "edition-struct.json"  # published there until 2026-10-26
     if retired.exists():
@@ -163,8 +175,8 @@ def main() -> None:
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(json.dumps({
         "note": "iso/name/license merged from our own cached source catalogs (DBT bible_details, "
-                "helloAO available_translations, PKF manifest, openbible project cache, our editions' "
-                "_meta.json) — no live fetch. script, scripts, direction, spaces, normalization and basis "
+                "helloAO available_translations, PKF manifest, openbible project cache, inScript info.json "
+                "and DBS's data repo, our editions' _meta.json) — no live fetch. script, scripts, direction, spaces, normalization and basis "
                 "come from edition_script.py, read from each edition's text (doc/catalog-edition-struct.md). "
                 "textual_basis (when present) comes from pipeline/comparison/textual_basis.py's own scan, "
                 "not every edition has one yet. psalm_titles (when present) comes from psalm_titles.py: "

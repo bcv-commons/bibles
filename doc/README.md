@@ -31,10 +31,10 @@ tell you whether they're duplicates or distinct.
 ## The sources
 
 See **[`sources.md`](sources.md)** for what each source is (DBT, PKF and
-helloAO, linked; openbible, eBible.org, CrossWire and Door43, republished
-here), how to fetch content from it, and the default priority order
+helloAO and the Digital Bible Society's inScript, linked; openbible, eBible.org, CrossWire
+and Door43, republished here), how to fetch content from it, and the default priority order
 (`pkf` → `helloao` → `dbt` → `openbible` → `ebible` → `crosswire` →
-`door43`) `catalog-index.json`/`catalog-overlap.json` use when a client
+`door43` → `inscript`) `catalog-index.json`/`catalog-overlap.json` use when a client
 just wants one good default without deciding for itself.
 
 Want readable openbible **text** specifically, without dealing with

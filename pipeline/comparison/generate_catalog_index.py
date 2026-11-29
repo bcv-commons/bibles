@@ -263,6 +263,29 @@ def ebible_rows(folder: str = "ebible-usj", letter: str = "e"):
     return counts
 
 
+def inscript_rows():
+    """NT/OT/Portions rows for the Digital Bible Society's inScript editions (`"s"`, added
+    2026-11-23), from each edition's info.json (fetch_inscript_cache.py). Listed only: clients
+    read the chapters from inscript.bible.cloud directly, we republish nothing."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "core"))
+    from fetch_inscript_cache import INFO_DIR, books, iso as inscript_iso
+    counts = defaultdict(int)
+    for f in INFO_DIR.glob("*.json") if INFO_DIR.is_dir() else []:
+        info = json.loads(f.read_text(encoding="utf-8"))
+        iso, have = inscript_iso(info), set(books(info))
+        if not iso:
+            continue
+        if NT_BOOKS.issubset(have):
+            counts[(iso, "nt", "s")] += 1
+        elif have & NT_BOOKS:
+            counts[(iso, "ntp", "s")] += 1
+        if OT_BOOKS.issubset(have):
+            counts[(iso, "ot", "s")] += 1
+        elif have & OT_BOOKS:
+            counts[(iso, "otp", "s")] += 1
+    return counts
+
+
 def main():
     args = sys.argv[1:]
     out_path = Path(args[args.index("--out") + 1]) if "--out" in args else CATALOG_DIR / "index.json"
@@ -289,7 +312,7 @@ def main():
 
     all_counts = defaultdict(int)
     for counts in (dbt_rows(), pkf_rows(), helloao_rows(), openbible_rows(), audiobiblia_rows(), ebible_rows(),
-                   ebible_rows("crosswire-usj", "c"), ebible_rows("door43-usj", "g")):
+                   ebible_rows("crosswire-usj", "c"), ebible_rows("door43-usj", "g"), inscript_rows()):
         for k, v in counts.items():
             all_counts[k] += v
 
@@ -353,7 +376,8 @@ def main():
                           "reachable from another source — see each edition's _meta.json"},
                     {"g": "self-republished by bibles from Door43 (git.door43.org) aligned Bibles at a pinned "
                           "commit: the texts lexeme-aligner's Door43 word alignments refer to, CC BY-SA 4.0 — "
-                          "see each edition's _meta.json"}],
+                          "see each edition's _meta.json"},
+                    {"s": "https://inscript.bible.cloud/content/texts/texts.json"}],
         "pending_openbible_coverage": pending_openbible,
         "pending_ebible_coverage": len(pending_ebible),
         "entries": entries,

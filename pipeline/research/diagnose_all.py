@@ -39,7 +39,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "comparison"))
 from compare_pkf_dbt import compare  # noqa: E402
-from fetch_sources import dbt_text, helloao_text, pkf_text, ebible_text, own_usj_text, openbible_text, rclone_env  # noqa: E402
+from fetch_sources import dbt_text, helloao_text, pkf_text, ebible_text, own_usj_text, openbible_text, inscript_text, rclone_env  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from paths import API_CACHE, COMPARISON_RESULTS_DIR, OPENBIBLE_EDITIONS_FILE  # noqa: E402
 
@@ -94,6 +94,12 @@ def fetch_for_id(sid: str, iso: str, canon: str, book: str, chapter: int,
         return pkf_text(iso, pkf_source_ref, book, chapter, env, bucket, tmpdir) if pkf_source_ref else None
     if source in ("ebible", "crosswire", "door43"):
         return own_usj_text(source, iso, mid, book, chapter)
+    if source == "inscript":
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "core"))
+        from fetch_inscript_cache import INFO_DIR, books
+        f = INFO_DIR / f"{mid}.json"
+        code = books(json.loads(f.read_text(encoding="utf-8"))).get(book, {}).get("ic") if f.exists() else None
+        return inscript_text(mid, code, chapter) if code else None
     if source == "openbible":
         pid = _openbible_project(mid)
         return openbible_text(iso, pid, book, chapter, tmpdir) if pid else None

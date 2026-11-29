@@ -338,6 +338,9 @@ fetch-dbt-catalog: ## Fetch DBT's raw bible catalog into internal-data/api-cache
 sort-dbt-catalog: ## Derive internal-data/sorted/BB/ from the fetched DBT catalog (run after fetch-dbt-catalog)
 	$(PYTHON) $(CORE)/sort_cache_data.py
 
+fetch-inscript: ## Fetch the Digital Bible Society inScript index (texts.json + info/<ID>.json) into internal-data/api-cache/inscript/ (resumable; ARGS=--force re-fetches)
+	$(PYTHON) $(CORE)/fetch_inscript_cache.py $(ARGS)
+
 fetch-catalog-books: ## Fetch PKF + helloAO per-language book data into internal-data/api-cache/ (resumable)
 	$(PYTHON) $(CORE)/fetch_pkf_book_data.py
 	$(PYTHON) $(CORE)/fetch_helloao_book_data.py

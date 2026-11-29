@@ -7,7 +7,8 @@ e.g. `https://cdn.bibel.wiki/catalog/a/aai/books.json`,
 
 Per-language **edition metadata** — vernacular book names, license/year
 attribution, script direction, and font hints — merged across DBT, PKF,
-helloAO, and openbible (Biblica, added 2026-09-16). A different axis from
+helloAO, openbible (Biblica, added 2026-09-16) and the Digital Bible Society's inScript
+(`s:`, added 2026-11-23). A different axis from
 [`catalog-text.md`](catalog-text.md)/[`catalog-audio.md`](catalog-audio.md)
 (fileset *routing*) and [`catalog-overlap.md`](catalog-overlap.md)
 (cross-source text *identity*): this file answers "what is this edition
@@ -27,8 +28,8 @@ language of at a time. Sharded by the language's first letter
 ## Discoverability
 
 Not indexed anywhere else — `catalog-index.json` already tells you which
-sources (`d`/`p`/`h`/`o`) have *some* content for a language; if one of those
-four is listed there, its `books.json` entry exists here too (same convention
+sources (`d`/`p`/`h`/`o`/`s`) have *some* content for a language; if one of those
+five is listed there, its `books.json` entry exists here too (same convention
 `/dbt/<iso>/media.json` already uses: fetch the per-language file
 directly rather than checking a central flag first). The editions we
 republish from eBible, CrossWire and Door43 (`e`/`c`/`g`) are not in this
@@ -73,7 +74,7 @@ source list; `eng` alone has 93.)
 
 ## Row format
 
-`entries["<d:|p:|h:|o:><version_id>"] = { n, license, year, dir, font, books }`
+`entries["<d:|p:|h:|o:|s:><version_id>"] = { n, nv?, license, year, dir, font, books }`
 
 - **`<source>:<version_id>`** — same `d:`/`p:`/`h:`/`o:` source-prefix
   convention as `catalog-index.json`/`catalog-overlap.json`. `d:` uses
@@ -81,7 +82,8 @@ source list; `eng` alone has 93.)
   helloAO's translation id; `o:` uses our openbible abbreviation (since
   2026-10-28; `TAWobNT`, `PBV-POY`), the same id as the other catalog files.
   [`openbible-abbr.json`](catalog-openbible-abbr.md) maps it to Biblica's
-  project id (`openbible-api-1.biblica.com/projects/{id}`).
+  project id (`openbible-api-1.biblica.com/projects/{id}`). `s:` uses the Digital Bible
+  Society's id (`s:SINNRV`), which is also its folder on `inscript.bible.cloud`.
 - **`n`** — the edition's own title.
   - DBT: **`vname`** preferred over `name` — confirmed against real data
     that DBT's `name` field is consistently publisher/year attribution
@@ -94,6 +96,8 @@ source list; `eng` alone has 93.)
   - openbible: the project's `titleEnglish` (falls back to `title`) —
     note this is the *edition's* title, in English; per-book titles
     (below) are the real vernacular ones.
+  - inScript: `nameEnglish` (falls back to `name`); **`nv`** is the vernacular `name`
+    where it differs.
 - **`license`** — **source-shaped, never normalized across sources** — DBT's
   free-text `mark` and PKF's structured license block are different
   enough that forcing a common shape would mean guessing a structured
@@ -103,6 +107,9 @@ source list; `eng` alone has 93.)
   - PKF: `{"license", "holder", "source", "noticeUrl"}` — PKF's own
     structured copyright block, field names kept close to source.
   - helloAO: `{"licenseUrl": "<url>"}`.
+  - inScript: `{"copyright": "<raw text>"}`, the Digital Bible Society's own record of the
+    edition (github.com/digitalbiblesociety/data), where it has one. inScript itself has no
+    licence field.
   - openbible: `{"licenses": [{"type", "url"}, ...]}` — a real array, not
     a single value: some editions carry more than one license tag at once
     (e.g. dual CC BY-SA + CC BY-NC-ND) and both are kept, never collapsed
@@ -153,6 +160,11 @@ source list; `eng` alone has 93.)
     (`"c": 18, "ch": [1, 6, 8, 12, … 150]`), or a book that starts later.
     140 DBT versions have such books (2026-10-26). Absent means chapters
     1..`c`.
+  - **`ic`** — **inScript only**, inScript's own code for the book (`GN`, `C1`, `JH`; a
+    lower-case USFM code in 39 editions). Its chapter files are
+    `https://inscript.bible.cloud/content/texts/<id>/<ic><chapter>.html`. inScript's
+    non-book divisions (front matter, glossary) are left out. `c`/`ch` come from its
+    chapter list, as for DBT.
   - **`v`** — **PKF only**, array of verse counts per chapter (`v[0]` =
     chapter 1's count, etc.) — PKF is the only source with real
     per-chapter granularity; not faked from a bare chapter count for the
@@ -187,6 +199,8 @@ populate the caches it reads:
 - `pipeline/core/fetch_helloao_book_data.py` → `internal-data/api-cache/helloao-books/<id>.json`
 - DBT's `bible_details/` cache (`internal-data/api-cache/bibles/bible_details/`)
   is shared with the rest of the pipeline — no separate fetch step needed.
+- inScript: `pipeline/core/fetch_inscript_cache.py` (`make fetch-inscript`) →
+  `internal-data/api-cache/inscript/info/<ID>.json`.
 - openbible: `pipeline/core/fetch_openbible_cache.py` (projects + per-project
   detail) and `pipeline/core/fetch_openbible_book_coverage.py` (real book
   coverage + the persistent zip cache this generator reads a second time

@@ -1,7 +1,8 @@
 # The sources
 
-DBT, PKF and helloAO are fetched where they are; openbible (with audiobiblia), eBible,
-CrossWire and Door43 editions are republished by `bibles` itself.
+DBT, PKF, helloAO and the Digital Bible Society's inScript are fetched where they are;
+openbible (with audiobiblia), eBible, CrossWire and Door43 editions are republished by
+`bibles` itself.
 
 ## DBT (Bible Brain, Digital Bible Platform, by Faith Comes By Hearing)
 
@@ -273,6 +274,43 @@ pinned to the commit that was aligned (`_meta.json` `door43.commit`). CC BY-SA 4
   lexeme-aligner's own reading of the USFM dropped zero-width joiners (U+200D/U+200C) and
   kept footnote and heading text in verses; their layers need rebuilding on this text.
 
+## Digital Bible Society inScript (`inscript.bible.cloud`, `s`)
+
+Added 2026-11-23. The Digital Bible Society (dbs.org) runs a Bible reader, inScript
+(inscript.org), whose content folder serves every edition one chapter at a time. Clients read
+it there directly; we list the editions and never republish their text.
+
+- Index: `https://inscript.bible.cloud/content/texts/texts.json` (2,355 editions in 1,938
+  languages on 2026-11-23). Per edition: `<ID>/info.json` (books, chapters, names).
+- Chapter: `https://inscript.bible.cloud/content/texts/<ID>/<ic><chapter>.html`, e.g.
+  `SINNRV/JN1.html`. `ic` is inScript's own book code (`GN`, `C1`, `H1`, `JH` = Jonah,
+  `NM` = Nahum, `R1` = 1 Chronicles), or a lower-case USFM code in 39 editions (`mat`);
+  `books.json` gives it per book. Verses are `<span class="v" data-id="JN1_1">`; text after a
+  verse's span (a poetry line continued in the next block) belongs to that verse until the
+  next one starts. Notes (`span.note`), headings (`div.s1` …), the chapter number (`div.c`)
+  and verse numbers (`sup.v-num`) are not verse text.
+- No key; `Access-Control-Allow-Origin: *`. dbs.org itself answers 403 to anything but a
+  browser, so its edition pages (`dbs.org/bibles/<ID>`) are links for people only. Its PDFs
+  (`bibles.dbs.org/<ID>/pdf/<ID>.pdf`) can be fetched and allow cross-origin use too.
+- Ids: DBS's own (`SINNRV`, `BFDWBT`); 956 are also DBT ids in our catalog, usually but not
+  always the same text (see `overlap.json`).
+- Licence: every `info.json` says `"redistributable": true`, even for copyrighted texts
+  (`SINNRV`, © Ceylon Bible Society). We read that as DBS's own permission to show them, not
+  a licence to us. The copyright in `books.json` is DBS's record of the edition
+  (github.com/digitalbiblesociety/data, `fetch_dbs_cache.py`), where it has one (1,516 of
+  2,355).
+- Metadata is rough: `script` is `Latn` on every edition, and the HTML's `lang` says
+  `sin-Latn` for SINNRV, which is in Sinhala script (`edition-struct.json` detects the script
+  from the text); SINNRV has no Esther. `books.json`'s books are what `info.json` lists.
+  46 editions give a language name as `lang` ("Czech", "Carrier"); we take their ISO code
+  from DBS's data repo (NEPERV, not in it, is filed as `npi`).
+- Reading route: `inscript` in `text-route.json`. tools/verse-text has no reader for it yet;
+  the comparison reads it with `fetch_sources.inscript_text`.
+- Open (2026-11-23): whether DBS allows third-party apps to read inscript.bible.cloud
+  directly, and with what attribution; we're asking them.
+
+`make fetch-inscript` (pipeline/core/fetch_inscript_cache.py).
+
 ## Priority (when more than one source has the same content)
 
 ```
@@ -283,6 +321,7 @@ pinned to the commit that was aligned (`_meta.json` `door43.commit`). CC BY-SA 4
 5. ebible
 6. crosswire
 7. door43
+8. inscript
 ```
 
 `openbible` placed after the first three, deliberately conservative — it
@@ -293,6 +332,8 @@ ordering once more real-world use has confirmed there's no reason to
 prefer it lower. `ebible` (added 2026-10-15) comes after it: its editions are, by
 construction, ones no other source has, so the order only matters if a later comparison
 finds an overlap. `crosswire` (added 2026-10-21) and `door43` (2026-10-22) come last for the same reason.
+`inscript` (2026-11-23) comes after all of them: it often has the same text as DBT, which
+needs a key, and a client without one should take the inScript id from the same cluster.
 
 This is the **default** `catalog-index.json`/`catalog-overlap.json` point
 to when sources overlap — not a filter. Every source that has content for

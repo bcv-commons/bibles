@@ -53,7 +53,7 @@ DBT's own `SPAWTC`; see the example below).
   "schema_version": 2,
   "generated_at": "...",
   "probes": {"nt": ["REV15"], "ot": ["PSA117", "PSA51"]},
-  "priority": ["pkf", "helloao", "dbt", "openbible", "ebible", "crosswire", "door43"],
+  "priority": ["pkf", "helloao", "dbt", "openbible", "ebible", "crosswire", "door43", "inscript"],
   "audio_source": "dbt",
   "pending_openbible_coverage": 246,
   "entries": {
@@ -103,7 +103,8 @@ doesn't repeat the same two strings on every row.
   (openbible/Biblica, added 2026-09-16), `e:` (eBible.org editions we republish,
   the eBible translation id, e.g. `e:engoebus`; added 2026-10-15), `c:` (CrossWire modules we republish, the
   module name, e.g. `c:GreVamvas`; added 2026-10-21), `g:` (Door43 repos we republish, the repo
-  name, e.g. `g:hi_glt`; added 2026-10-22) — matching `catalog-index.json`'s
+  name, e.g. `g:hi_glt`; added 2026-10-22), `s:` (the Digital Bible Society's inScript
+editions, the DBS id, e.g. `s:SINNRV`; added 2026-11-23) — matching `catalog-index.json`'s
   own source-code convention, never a bare id. **`o:` is the yaapi.bible
   edition abbreviation (e.g. `o:MGJ`), not Biblica's own raw project id**
   (changed 2026-09-19 — publishing the hex project id directly was judged

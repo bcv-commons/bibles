@@ -72,8 +72,8 @@ never on data changes. Currently `1`.
 - **`canon`** — `nt`/`ntp`/`ot`/`otp`, same 4-value enum as
   `catalog/index.json`. Only canons with real existence appear; a
   language with only NT content has no `ot`/`otp` key at all.
-- **`sources`** — single letters (`d`=DBT, `p`=PKF, `h`=helloAO, and
-  `o`/`e`/`c`/`g` for the editions `bibles` republishes), copied
+- **`sources`** — single letters (`d`=DBT, `p`=PKF, `h`=helloAO, `s`=the Digital Bible
+  Society's inScript, and `o`/`e`/`c`/`g` for the editions `bibles` republishes), copied
   directly from `catalog/index.json`'s rows for this `(iso, canon)`.
   Always present.
 - **`editions`** — **only present when `catalog/overlap.json` has a real,

@@ -40,6 +40,7 @@ stories or apps, starts from here and is coordinated through here.
 | eBible.org | editions helloAO doesn't carry | republished |
 | CrossWire (SWORD modules) | text | republished |
 | Door43 | Gateway Language texts with translators' word alignments | republished |
+| Digital Bible Society (inScript) | text for 2,355 editions in 1,938 languages, one HTML file per chapter | linked |
 | Open Bible Stories (door43) | 50 stories, text and audio | cataloged |
 
 **DBT, with a key.** [Digital Bible Platform / Bible Brain](https://www.digitalbibleplatform.com/),
