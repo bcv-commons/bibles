@@ -53,3 +53,11 @@ quickly. For the full picture:
 - **[`../catalog-overlap.md`](../catalog-overlap.md)** — the full cluster
   format `fetch_catalog_overlap` is reading, including what `likely` /
   `closest` mean and how the taxonomy is derived.
+
+## Annotations on these texts
+
+[bcv-commons/gilyon's code examples](https://github.com/bcv-commons/gilyon/tree/main/examples/code)
+carry on from these: they read Gilyon collections (annotations that point
+at Hebrew or Greek words) and show them in a chapter of a Bible
+translation. Python and JavaScript, nothing to install, like the scripts
+here.
