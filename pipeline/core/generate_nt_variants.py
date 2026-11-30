@@ -14,6 +14,10 @@ rows map that column's verses to the column whose last verse matches eng.vrs. Id
 rows are left out. Existence tests (a verse present or absent) and verse-order tests
 are not variants: they don't change a chapter's length.
 
+Variants TVTMS doesn't define are kept by hand in data/nt-variants-extra.toml, with the
+evidence, and added here with `source` (where they came from). Their `map` keeps the order
+written there: where two rows map to the same eng verse, the first is the main pairing.
+
 `profiles` names common sets of variants, after the traditions TVTMS names for them.
 
 Usage:
@@ -23,6 +27,7 @@ import collections
 import json
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -31,6 +36,7 @@ from paths import EXPORT, REPO_ROOT  # noqa: E402
 
 OUT = EXPORT / "_vrs" / "map" / "nt-variants.json"
 ENG_VRS = REPO_ROOT / "data" / "vrs" / "eng.vrs"
+EXTRA = REPO_ROOT / "data" / "nt-variants-extra.toml"
 
 # A second column with the same last verse but different rows gets its own id.
 # REV 12 has 17 verses in both KJV/NIV (12:18's text starts 13:1) and ESV (it ends 12:17).
@@ -186,6 +192,11 @@ def main() -> None:
                                  "kind": ("passage-absent" if not rows_out and kinds <= {"PassageMissing"}
                                           else "renumbering"),
                                  "map": rows_out}
+    extra = tomllib.loads(EXTRA.read_text(encoding="utf-8")) if EXTRA.exists() else {}
+    for vid, v in extra.items():
+        if vid in variants:
+            sys.exit(f"[nt-variants] {vid} is in TVTMS and in {EXTRA.name}")
+        variants[vid] = {k: v[k] for k in ("chapter", "detect", "tradition", "kind", "source", "map")}
     doc = {
         "target_scheme": "eng",
         "authority": "TVTMS — Translators Versification Traditions, STEPBible-Data (CC BY 4.0)",
@@ -194,7 +205,9 @@ def main() -> None:
         "note": "New Testament numbering variants, each mapped to eng.vrs. For an edition whose "
                 "dbt/_vrs/index.json `nt` entry lists variants, take New Testament rows from those "
                 "variants (identity elsewhere) instead of from its `l` scheme's map. A row maps the "
-                "edition's verse s to one or more eng.vrs verses t.",
+                "edition's verse s to one or more eng.vrs verses t. Where two rows map to the same "
+                "eng.vrs verse, the first is the main pairing. A variant with `source` isn't from "
+                "TVTMS: it was added by hand (data/nt-variants-extra.toml), from that source.",
         "variants": dict(sorted(variants.items())),
         "profiles": PROFILES,
     }

@@ -11,7 +11,8 @@ ESV when its 12:17 / 13:1 ratio is nearer the ESV ratio than the KJV ratio, both
 from an English text that has all 18 verses (helloAO eng_ulb).
 
 A chapter the source doesn't have (404, no data) is cached as absent (null); a network
-error isn't cached, so a rerun retries it.
+error isn't cached, so a rerun retries it. A cached edition is probed again only for the
+tested chapters its cache entry lacks (a variant added later, e.g. GAL4-32 on 2026-11-29).
 
 Usage:
     python3 pipeline/core/nt_probes.py --fetch [--workers 8]
@@ -141,16 +142,17 @@ def main() -> None:
 
     todo = []
     for key in index:
-        if key in cache:
+        missing = [(b, c) for b, c in chapters if f"{b} {c}" not in cache.get(key, {})]
+        if not missing:
             continue
         if key.startswith("helloao:"):
             tid = key.split(":", 1)[1]
-            todo.append((key, lambda b, c, t=tid: _helloao(t, b, c)))
+            todo.append((key, missing, lambda b, c, t=tid: _helloao(t, b, c)))
         elif "/" in key:
             iso, abbr = key.split("/", 1)
             fs = dbt_candidates(catalog, iso, "nt").get(abbr)
             if fs:
-                todo.append((key, lambda b, c, f=fs: _dbt(f, b, c)))
+                todo.append((key, missing, lambda b, c, f=fs: _dbt(f, b, c)))
     print(f"[nt-probes] {len(chapters)} chapters per edition; {len(todo)} editions to probe "
           f"({len(cache) - 1} cached)", flush=True)
     lock = threading.Lock()
@@ -162,16 +164,16 @@ def main() -> None:
 
     def one(item):
         nonlocal done, failed
-        key, fetch = item
+        key, missing, fetch = item
         try:
-            result = probe(fetch, chapters)
+            result = probe(fetch, missing)
         except Exception as e:  # network trouble: not cached, retried next run
             with lock:
                 failed += 1
                 print(f"  {key}: not probed ({str(e)[:80]})", flush=True)
             return
         with lock:
-            cache[key] = result
+            cache[key] = {**cache.get(key, {}), **result}
             done += 1
             if done % 50 == 0:
                 print(f"  {done}/{len(todo)}", flush=True)

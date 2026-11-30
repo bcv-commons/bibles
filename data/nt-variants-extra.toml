@@ -1,0 +1,23 @@
+# New Testament numbering variants TVTMS doesn't define, with the evidence.
+# Read by pipeline/core/generate_nt_variants.py, which adds them to _vrs/map/nt-variants.json
+# next to the TVTMS ones, each with `source`. The fields are the TVTMS variants' own; `map`
+# keeps the order written here.
+#
+# Where two rows map to the same eng verse, the first is the main pairing (the one a
+# one-to-one alignment keeps); the later row is the smaller part of that verse.
+
+["GAL4-32"]
+chapter = "GAL 4"
+detect = "GAL 4 has 32 verses"
+kind = "renumbering"
+tradition = "Salkinson-Ginsburg Hebrew NT: the inquit of 4:27 is a verse of its own"
+source = "bcv-query (hebrew-nt-source v0.1, verse_map.tsv), asked by lexeme-aligner 2026-11-29"
+evidence = "helloAO heb_scg: GAL 4:27 is only כִּי כָתוּב׃ (\"for it is written\"); 4:28 is the quotation eng 4:27 holds, and 4:29-32 are eng 4:28-31 (checked 2026-11-29)"
+map = [
+    {s = "GAL 4:28", t = ["GAL 4:27"]},
+    {s = "GAL 4:27", t = ["GAL 4:27"]},
+    {s = "GAL 4:29", t = ["GAL 4:28"]},
+    {s = "GAL 4:30", t = ["GAL 4:29"]},
+    {s = "GAL 4:31", t = ["GAL 4:30"]},
+    {s = "GAL 4:32", t = ["GAL 4:31"]},
+]

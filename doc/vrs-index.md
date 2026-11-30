@@ -66,7 +66,17 @@ too. New Testament numbering varies on its own, so an edition can have an `nt` e
 - `variants`: the New Testament numbering variants the edition follows, named
   `<BOOK><chapter>-<last verse>`. They're the renumbering tests TVTMS defines (e.g.
   Revelation 12 ending at 17 instead of 18), each mapped to `eng.vrs` in
-  `map_base` + `nt_variants` (`_vrs/map/nt-variants.json`).
+  `map_base` + `nt_variants` (`_vrs/map/nt-variants.json`). A few TVTMS doesn't define
+  are added by hand from [`data/nt-variants-extra.toml`](../data/nt-variants-extra.toml),
+  with the evidence, and carry `source`. The first is `GAL4-32` (2026-11-29, asked by
+  lexeme-aligner, found by bcv-query): the Salkinson-Ginsburg Hebrew NT (`helloao:heb_scg`)
+  makes the inquit of GAL 4:27 ("for it is written") a verse of its own, so the quotation
+  is its 4:28 and the chapter has 32 verses.
+
+  A row maps the edition's verse `s` to the `eng.vrs` verse(s) `t`. Where two rows map to
+  the same `eng.vrs` verse, the first is the main pairing, the one a one-to-one alignment
+  keeps: in `GAL4-32`, edition 4:28 (the quotation) before 4:27 (the inquit), both to
+  `eng` 4:27.
 - `profile`: a name for a common set of variants, listed in that file's `profiles`. The
   same thing as the variants, for grouping:
 
@@ -97,12 +107,13 @@ which was wrong for `vul` (its map has no New Testament rows) and incomplete for
 (no `ROM16-24`). So `nt` alone now gives an edition's New Testament numbering.
 
 How it's found: for PKF collections, from their `.vrs` files (every chapter); for DBT and
-helloAO editions, by probing the last verse of the 15 chapters TVTMS tests
-(`pipeline/core/nt_probes.py`). Revelation 12 with 17 verses is told apart (KJV/NIV vs
+helloAO editions, by probing the last verse of each chapter a variant tests: the 15 TVTMS
+tests, and GAL 4 since 2026-11-29 (`pipeline/core/nt_probes.py`; a rerun probes only the
+chapters an edition's cache entry lacks). Revelation 12 with 17 verses is told apart (KJV/NIV vs
 ESV) by the lengths of 12:17 and 13:1. As of 2026-10-28, 1,944 editions have an `nt`
-entry: 930 DBT, 760 helloAO, 254 PKF. An edition with fewer than 8 of the 15 tested
+entry: 930 DBT, 760 helloAO, 254 PKF. An edition with fewer than 8 of the tested
 chapters (a partial New Testament) gets none; 53 DBT editions couldn't be probed
-(44 refused with 403, 9 failing on a chapter). Chapters outside the 15 tested ones aren't probed
+(44 refused with 403, 9 failing on a chapter). Chapters outside the tested ones aren't probed
 for DBT and helloAO, so their `unexplained` lists are from those chapters only.
 
 ## Tanakh: `ot` and `ot-variants.json` (added 2026-10-16)
