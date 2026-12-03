@@ -29,7 +29,9 @@ are passed through verbatim (DBT's free-text `mark`, PKF's block, helloAO's link
 openbible's list). One field is common to all (2026-12-03, asked by studio-bibel-wiki):
 `license.spdx`, the licence as SPDX ids where the source names it outright (a CC URL or
 name, public domain), None for a plain copyright or nothing stated (licence_spdx.py). It is
-read from the source's own words, never guessed from the publisher. PKF's richer toc2/per-chapter
+read from the source's own words, never guessed from the publisher. The one exception is
+data/licence-overrides.toml: a publisher's own public statement where a source's record is
+stale or silent (the BSB, dedicated to the public domain); `license.spdxSource` then names it. PKF's richer toc2/per-chapter
 verse counts and helloAO's third name tier are kept even though the other
 sources don't have an equivalent, rather than dropped for uniformity.
 openbible follows the same discipline — its `licenses[]` array (often
@@ -43,16 +45,18 @@ import io
 import json
 import re
 import sys
+import tomllib
 import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from paths import API_CACHE, PKF_BOOKS_CACHE, HELLOAO_BOOKS_CACHE, EXPORT, SORTED_DIR  # noqa: E402
+from paths import DATA, API_CACHE, PKF_BOOKS_CACHE, HELLOAO_BOOKS_CACHE, EXPORT, SORTED_DIR  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import licence_spdx  # noqa: E402
 from fetch_ebible_copyright import CACHE as EBIBLE_COPYRIGHT, ebible_id  # noqa: E402
 
 BOOKS_OUT_DIR = EXPORT / "catalog"
+LICENCE_OVERRIDES = DATA / "licence-overrides.toml"
 
 OT_CODES = {
     "GEN", "EXO", "LEV", "NUM", "DEU", "JOS", "JDG", "RUT", "1SA", "2SA",
@@ -521,6 +525,17 @@ def spdx(key: str, lic: dict) -> list[str] | None:
     return None
 
 
+def load_overrides() -> dict[str, dict]:
+    """data/licence-overrides.toml by edition key: {"spdx", "source"}."""
+    out = {}
+    for name, o in tomllib.loads(LICENCE_OVERRIDES.read_text(encoding="utf-8")).items():
+        for key in o["keys"]:
+            if key in out:
+                sys.exit(f"[catalog-books] {key} in two licence overrides ({name})")
+            out[key] = {"spdx": o["spdx"], "source": o["source"]}
+    return out
+
+
 def main():
     dbt = load_dbt()
     pkf = load_pkf()
@@ -528,10 +543,17 @@ def main():
     openbible = load_openbible()
     inscript = load_inscript()
     merged = merge(dbt, pkf, helloao, openbible, inscript)
+    overrides = load_overrides()
     for entries in merged.values():
         for key, entry in entries.items():
             lic = entry.setdefault("license", {})
-            lic["spdx"] = spdx(key, lic)
+            if key in overrides:
+                o = overrides.pop(key)
+                lic["spdx"], lic["spdxSource"] = o["spdx"], o["source"]
+            else:
+                lic["spdx"] = spdx(key, lic)
+    if overrides:
+        print(f"[catalog-books] licence overrides for editions not in the catalog: {sorted(overrides)}")
 
     written = 0
     for iso, entries in sorted(merged.items()):

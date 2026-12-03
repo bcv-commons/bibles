@@ -1,0 +1,15 @@
+# books.json `license.spdx` set from the publisher's own statement, in place of what the source
+# states. Only where the publisher has stated the licence publicly and a source's record is
+# stale or silent. Each entry: the edition keys, the SPDX ids, the publisher's page (published
+# as `license.spdxSource`), the words relied on and when they were checked.
+# Read by pipeline/core/generate_catalog_books.py. Docs: doc/catalog-books.md.
+
+[BSB]
+keys = ["o:BSB", "h:BSB", "d:ENGBER"]
+spdx = ["LicenseRef-PublicDomain"]
+source = "https://berean.bible/terms.htm"
+quote = """The Berean Bible and Majority Bible texts are officially dedicated to the public domain \
+as of April 30, 2023. All uses are freely permitted. [Clarification 12-1-26:] This notice \
+replaces any copyright notices on those files."""
+checked = 2026-12-03
+reason = "open.bible still states CC BY-NC-ND 4.0; helloAO and DBT state no licence (asked by studio-bibel-wiki)."

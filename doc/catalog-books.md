@@ -124,6 +124,13 @@ constructed. `aai` also has `s:AAIWBT`, left out here; `eng` alone has 93.)
       the translation (`licenseUrl`; the four helloAO translations not from eBible are
       `null`), openbible from each licence's URL or type, inScript from `copyright`, PKF
       from `license`. `pipeline/core/licence_spdx.py`.
+    - One exception: where the publisher states the licence publicly and a source's record
+      is stale or silent, `data/licence-overrides.toml` sets `spdx`, and **`spdxSource`**
+      names the publisher's page. So far only the Berean Standard Bible (`o:BSB`, `h:BSB`,
+      `d:ENGBER`): dedicated to the public domain on 2023-04-30
+      (https://berean.bible/terms.htm, "This notice replaces any copyright notices on those
+      files"), while open.bible still states CC BY-NC-ND 4.0. The source's own fields
+      (`licenses`, `licenseUrl`, `mark`) are kept as the source gives them.
     - A client that leaves out no-derivatives texts leaves out an edition only if `ND` is in
       every id.
   - DBT: `{"mark": "<raw text>"}`.
