@@ -112,8 +112,11 @@ constructed. `aai` also has `s:AAIWBT`, left out here; `eng` alone has 93.)
     - Public domain: `LicenseRef-PublicDomain` (SPDX has no id for it). CC0: `CC0-1.0`.
     - Several ids when the source states several licences: alternatives (openbible's dual
       licences), or an older and a newer notice on one page (many eBible pages state CC
-      BY-NC-ND 3.0 and also a 4.0 licence, sometimes a different one). Treat an edition as
-      no-derivatives if any of its ids is.
+      BY-NC-ND 3.0 and also a 4.0 licence, sometimes a different one). Any one of them may be
+      used: a CC licence can't be withdrawn once given, and alternatives are a choice. So an
+      edition is no-derivatives only if every one of its ids is (21 openbible and 3 helloAO
+      editions list an ND id next to one without ND, e.g. `h:yal_pbt`: CC BY-NC-ND 3.0 and
+      CC BY-SA 4.0).
     - `null`: a plain copyright, "all rights reserved", or no licence stated. Not a licence
       to reuse.
     - Read only from the source's own words (a CC URL or name, "public domain"), never
@@ -121,7 +124,8 @@ constructed. `aai` also has `s:AAIWBT`, left out here; `eng` alone has 93.)
       the translation (`licenseUrl`; the four helloAO translations not from eBible are
       `null`), openbible from each licence's URL or type, inScript from `copyright`, PKF
       from `license`. `pipeline/core/licence_spdx.py`.
-    - A client that leaves out no-derivatives texts looks for `ND` in any id.
+    - A client that leaves out no-derivatives texts leaves out an edition only if `ND` is in
+      every id.
   - DBT: `{"mark": "<raw text>"}`.
   - PKF: `{"license", "holder", "source", "noticeUrl"}` — PKF's own
     structured copyright block, field names kept close to source.

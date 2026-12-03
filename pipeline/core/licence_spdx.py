@@ -8,7 +8,8 @@ books.json's `license.spdx` (2026-12-03, asked by studio-bibel-wiki).
 - Anything else (a plain ©, "all rights reserved", "Creative Commons" without terms): None.
 Several licences stated at once come back as several ids, in the order found: alternatives
 (openbible's dual licences), or an older and a newer notice on one page (many eBible pages state
-CC BY-NC-ND 3.0 and a 4.0 licence). Either way, a client excluding a term (ND) checks every id.
+CC BY-NC-ND 3.0 and a 4.0 licence). Either way any one may be used (a CC licence can't be
+withdrawn), so an edition has a term (ND) only if every id has it.
 """
 import re
 
