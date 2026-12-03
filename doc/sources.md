@@ -49,9 +49,22 @@ published audio (thousands of versions). Real-time API, no bulk download.
 
 - Manifest: `https://cdn.bibel.wiki/pkf/manifest.json` — per-language
   `collections[]`, each with a `.pkf` filename and a `catalog` filename.
-- **A `.pkf` file is a gzip-compressed Proskomma "succinct docSet"** — not
-  plain text, not USFM directly. Use **[`tools/pkf-decode/`](../tools/pkf-decode/)**
-  (in this repo) to turn it into readable USFM.
+- **Text, per chapter, as Sofria:** `https://cdn.bibel.wiki/pkf/<iso>/sofria/<BOOK>/<chapter>.sofria.json`,
+  read with `extract_sofria` (tools/verse-text) like every other Sofria source. se-regional-pwa
+  decodes each collection and publishes it there (checked 2026-12-03: all 585 languages with a
+  collection, plus 4 with none in the manifest: jam, tcf, tpl, tpx). `sofria/.source` names the
+  `.pkf` file(s) it was decoded from. The language's own collection is at the root; another
+  collection of the same language is in a subfolder named after it (niy: `niy_C01` at the
+  root, the French `fra_C02` in `sofria/fra_C02/`). Besides books, a collection can have
+  non-book divisions (`GLO`, `INT`, `XXD`, ...). This is the `text-route.json` route for PKF
+  (`sofria` + `path`).
+- The rest of `pkf/<iso>/`: the `.pkf` and its catalog `.json`, `app-config.json`, `info.json`
+  (source, assets, audio), `license-notice.html` (the licence to show), `styles/` (the app's
+  CSS), and `timing/` where the language has timed audio.
+- **A `.pkf` file is a gzip-compressed Proskomma "succinct docSet"** — the whole collection,
+  not plain text. Only needed to read everything at once: **[`tools/pkf-decode/`](../tools/pkf-decode/)**
+  (Node, needs proskomma-core) or [`tools/pkf-decode-py/`](../tools/pkf-decode-py/) (standard
+  library) turn it into USFM.
 - No API key needed to fetch the `.pkf`/`manifest.json` files themselves.
 - Per-language `app-config.json` carries a `copyright` block
   (`CC-BY-NC-ND-4.0` / `CC-BY-4.0` / Public Domain, varies per language) —

@@ -47,15 +47,15 @@ real extraction — no USFM parsing needed on your end.
 
 **[`examples/`](examples/)** — small Python and JavaScript scripts that
 actually fetch content: reading `catalog-index.json`/`catalog-overlap.json`,
-pulling a chapter from DBT or helloAO, downloading a `.pkf` file, and
+pulling a chapter from DBT, helloAO or PKF, and
 fetching an OBS story (both `contentLayout`s). No packages to install.
 Start there if you want to see real output quickly.
 
 **[`tools/pkf-decode/`](../tools/pkf-decode/)** (JavaScript) and
 [`tools/pkf-decode-py/`](../tools/pkf-decode-py/) (Python, same output) —
-decoders that turn a `.pkf` file (the format PKF publishes) into plain
-USFM text. `examples/fetch_pkf.js`/`.py` only download the file; this is
-the decode step.
+decoders that turn a whole `.pkf` file into USFM. A client reading
+chapters doesn't need them: PKF's text is also published as per-chapter
+Sofria (`pkf/<iso>/sofria/`, [sources.md](sources.md#pkf-published-by-se-regional-pwa-at-cdnbibelwikipkf)).
 
 **[`tools/get-audio/`](../tools/get-audio/)** — the standard way to play a
 chapter with verse timing: the audio URL (helloAO or DBT), then timing from

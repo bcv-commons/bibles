@@ -271,8 +271,10 @@ def texts_for(sid: str, iso: str, route: dict) -> list[str]:
         return dbt_texts(iso, eid, route)
     if src == "h":
         return helloao_texts(eid)
-    if src == "p":
-        return pkf_texts(iso, route["id"])
+    if src == "p":  # its own collection, the one text-route.json's path points at
+        cols = json.loads((API_CACHE / "pkf-manifest.json").read_text())["languages"].get(iso, {}).get("collections", [])
+        own = sorted(cols, key=lambda c: not c["pkf"].startswith(f"{iso}_"))
+        return pkf_texts(iso, own[0]["pkf"]) if own else []
     if src == "s":
         return inscript_texts(eid)
     return own_texts(route["path"])

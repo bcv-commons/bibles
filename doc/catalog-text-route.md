@@ -28,6 +28,7 @@ Bible Society's inScript).
   "ceb:nt":{"d:CEBCBV":{"route":"plain","id":"CEBCBV"},
             "d:CEBRPV":{"route":"sofria","id":"CEBRPVN_ET-json"},
             "o:OCCB-CEB":{"route":"sofria","path":"openbible/ceb/OCCB-CEB/"}},
+  "aai:nt":{"p:AAIPKF":{"route":"sofria","path":"pkf/aai/sofria/"}},
   "eng:nt":{"e:engoebus":{"route":"sofria","path":"ebible/eng/engoebus/"},
             "h:eng_kjv":{"route":"helloao"}}
  }}
@@ -38,9 +39,10 @@ Bible Society's inScript).
 - **`canon`**: `nt` or `ot`. Partial (`ntp`/`otp`) DBT versions are filed
   under the plain testament here. Book coverage is in
   [`books.json`](catalog-books.md#dbt-book-coverage-from-a-fileset).
-- **`id`**: a DBT fileset id (fetch through DBT's API), a PKF file name
-  (under `pkf/<iso>/`), or an inScript id (its folder on `inscript.bible.cloud`).
-- **`path`**: an edition folder under `base`.
+- **`id`**: a DBT fileset id (fetch through DBT's API) or an inScript id (its folder on
+  `inscript.bible.cloud`).
+- **`path`**: an edition folder under `base`. For PKF (since 2026-12-03) it is se-regional-pwa's
+  `pkf/<iso>/sofria/`, the language's own collection; `p:<ISO>PKF` is that collection.
 
 ## Routes
 
@@ -49,12 +51,11 @@ source supports:
 
 | route | what | read with |
 |---|---|---|
-| `sofria` | DBT: the `text_json` fileset (Sofria, per chapter). Ours (openbible, audiobiblia, eBible, CrossWire, Door43): `<BOOK>/<ch>.sofria.json` under `path` (the same text is also there as `<BOOK>.usj.json`) | `extract_sofria` |
+| `sofria` | DBT: the `text_json` fileset (Sofria, per chapter). PKF: se-regional-pwa's `<BOOK>/<ch>.sofria.json` under `path` (`pkf/<iso>/sofria/`). Ours (openbible, audiobiblia, eBible, CrossWire, Door43): `<BOOK>/<ch>.sofria.json` under `path` (the same text is also there as `<BOOK>.usj.json`) | `extract_sofria` |
 | `usj` | our USJ, where it's the only form we publish (one CrossWire module, `c:KswSKMB`): `<BOOK>.usj.json` under `path` | `extract_usj` |
 | `usx` | DBT's `text_usx` fileset (per book; fetch with chapter 1) | `usx_to_usj.py` (Python) / `usx_to_sofria.mjs` (JS), then the extractor |
 | `helloao` | helloAO's chapter JSON | tools/verse-text's helloAO converter, then `extract_usj` |
 | `plain` | DBT's `text_plain` fileset (verse JSON) | the plain reader, `extract_plain` |
-| `pkf` | a PKF collection | not settled yet |
 | `inscript` | the Digital Bible Society's chapter HTML, `https://inscript.bible.cloud/content/texts/<id>/<ic><chapter>.html` (`ic`: the book's inScript code in [`books.json`](catalog-books.md)); verses are `span.v[data-id]`, see [`sources.md`](sources.md) | no reader in tools/verse-text yet |
 
 USX is a last resort. Where a source publishes Sofria, use that. There is no

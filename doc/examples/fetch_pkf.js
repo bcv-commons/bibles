@@ -1,46 +1,45 @@
 #!/usr/bin/env node
-// Fetch a language's PKF manifest entry and .pkf file - no API key needed.
+// Fetch a chapter of a PKF collection's text - no API key needed.
 // No dependencies - uses the built-in fetch() (Node 18+).
 //
-// A .pkf file is a gzip-compressed Proskomma "succinct docSet", not plain
-// text or USFM. This script only handles the fetch; since decoding also
-// needs Node, you can chain straight into ../../tools/pkf-decode/, e.g.:
+// se-regional-pwa publishes every PKF collection decoded, one Sofria file per
+// chapter, next to the .pkf file:
 //
-//     node fetch_pkf.js aai
-//     node ../../tools/pkf-decode/decode.mjs aai.pkf --out out/ --book REV
+//     https://cdn.bibel.wiki/pkf/<iso>/sofria/<BOOK>/<chapter>.sofria.json
 //
-// Usage: node fetch_pkf.js <iso>
+// The verse text comes out with tools/verse-text's extractSofria, the same
+// reader as for every other Sofria source, so it's the same text in every client.
+//
+// Usage: node fetch_pkf.js <iso> <BOOK> <chapter>
+//        node fetch_pkf.js aai MRK 1
 
-import { writeFile } from "node:fs/promises";
+import { extractSofria } from "../../tools/verse-text/js/extract_sofria.js";
 
-const MANIFEST_URL = "https://cdn.bibel.wiki/pkf/manifest.json";
+const BASE = "https://cdn.bibel.wiki/pkf";
 
 async function main() {
-  const iso = process.argv[2];
-  if (!iso) {
-    console.error("usage: node fetch_pkf.js <iso>");
+  const [iso, book, chapter] = process.argv.slice(2);
+  if (!chapter) {
+    console.error("usage: node fetch_pkf.js <iso> <BOOK> <chapter>");
     process.exit(1);
   }
 
-  const manifest = await (await fetch(MANIFEST_URL)).json();
+  const manifest = await (await fetch(`${BASE}/manifest.json`)).json();
   const entry = manifest.languages[iso];
   if (!entry || !entry.collections || !entry.collections.length) {
     console.log(`No PKF collection for '${iso}'.`);
     return;
   }
 
-  const collection = entry.collections[0];
-  console.log("Collection info:", JSON.stringify(collection, null, 2));
-
-  const pkfUrl = `https://cdn.bibel.wiki/pkf/${iso}/${collection.pkf}`;
-  const dest = `${iso}.pkf`;
-  console.log(`Fetching ${pkfUrl} ...`);
-  const buf = Buffer.from(await (await fetch(pkfUrl)).arrayBuffer());
-  await writeFile(dest, buf);
-  console.log(`Saved to ${dest}`);
+  const url = `${BASE}/${iso}/sofria/${book}/${chapter}.sofria.json`;
+  const res = await fetch(url);
+  if (!res.ok) {
+    console.error(`${url}: ${res.status} (the collection may not have this chapter)`);
+    process.exit(1);
+  }
+  for (const v of extractSofria(await res.json())) console.log(`${v.verse}. ${v.text}`);
   console.log();
-  console.log("This is a gzip-compressed Proskomma succinct docSet, not plain text.");
-  console.log(`Decode it with: node ../../tools/pkf-decode/decode.mjs ${dest} --out out/ --book REV`);
+  console.log(`Licence: ${BASE}/${iso}/license-notice.html`);
 }
 
 main();

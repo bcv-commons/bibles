@@ -41,16 +41,17 @@ file: their book list is the `books` field of each edition's own `_meta.json`.
 {"iso":"aai","entries":{
 "d:AAIWBT":{
   "n":"Tur Gewasin O Baibasit Boubun",
-  "license":{"mark":"© 2009 Wycliffe Bible Translators, Inc."},
+  "license":{"mark":"© 2009 Wycliffe Bible Translators, Inc.","spdx":null},
   "year":2009,
   "dir":"ltr",
   "books":[
     {"code":"MAT","n":"Matthew","ns":"Matthew","t":"nt","c":28}
   ]
 },
-"p:C01":{
+"p:AAIPKF":{
   "n":"Arifama-Miniafia",
-  "license":{"license":"CC-BY-NC-ND-4.0","holder":"2009, Wycliffe Bible Translators, Inc., Orlando, FL 35862-8200 USA (","source":"https://scriptureearth.org/data/aai/sab/aai","noticeUrl":"aai/license-notice.html"},
+  "collection":"aai_C01",
+  "license":{"license":"CC-BY-NC-ND-4.0","holder":"2009, Wycliffe Bible Translators, Inc., Orlando, FL 35862-8200 USA (","source":"https://scriptureearth.org/data/aai/sab/aai","noticeUrl":"aai/license-notice.html","spdx":["CC-BY-NC-ND-4.0"]},
   "year":2009,
   "dir":"ltr",
   "font":[{"name":"CharisSILCompact-R.DN016Jc-.ttf","url":"https://scriptureearth.org/data/aai/sab/aai/_app/immutable/assets/CharisSILCompact-R.DN016Jc-.ttf"}],
@@ -60,7 +61,7 @@ file: their book list is the `books` field of each edition's own `_meta.json`.
 },
 "h:aai_wbt":{
   "n":"Minaifia NT",
-  "license":{"licenseUrl":"https://ebible.org/Scriptures/details.php?id=aai"},
+  "license":{"licenseUrl":"https://ebible.org/Scriptures/details.php?id=aai","spdx":["CC-BY-NC-ND-4.0"]},
   "dir":"ltr",
   "books":[
     {"code":"MAT","n":"Matthew","ns":"Matthew","title":"Matthew Tur Gewasin Kikirum","t":"nt","c":28,"verses":1070}
@@ -69,8 +70,7 @@ file: their book list is the `books` field of each edition's own `_meta.json`.
 }}
 ```
 (Every value shown is real, from the live `aai` and `eng` entries — not
-constructed. `aai`'s three source rows above are its actual complete
-source list; `eng` alone has 93.)
+constructed. `aai` also has `s:AAIWBT`, left out here; `eng` alone has 93.)
 
 ## Row format
 
@@ -78,7 +78,12 @@ source list; `eng` alone has 93.)
 
 - **`<source>:<version_id>`** — same `d:`/`p:`/`h:`/`o:` source-prefix
   convention as `catalog-index.json`/`catalog-overlap.json`. `d:` uses
-  DBT's `abbr`; `p:` uses PKF's collection id (e.g. `C01`); `h:` uses
+  DBT's `abbr`; `p:` is `p:<ISO>PKF`, the language's own PKF collection, the same id as
+  `overlap.json`, `text-route.json` and `index.json` (since 2026-12-03; it was the collection's
+  abbreviation, `p:C01`, the same in every language). Its **`collection`** field is the
+  collection's own name (`aai_C01`), as the `.pkf` file and the compact alignments name it.
+  Another collection of the same language is `p:<collection>` (niy's French `p:fra_C02`).
+  `h:` uses
   helloAO's translation id; `o:` uses our openbible abbreviation (since
   2026-10-28; `TAWobNT`, `PBV-POY`), the same id as the other catalog files.
   [`openbible-abbr.json`](catalog-openbible-abbr.md) maps it to Biblica's
@@ -98,11 +103,25 @@ source list; `eng` alone has 93.)
     (below) are the real vernacular ones.
   - inScript: `nameEnglish` (falls back to `name`); **`nv`** is the vernacular `name`
     where it differs.
-- **`license`** — **source-shaped, never normalized across sources** — DBT's
-  free-text `mark` and PKF's structured license block are different
-  enough that forcing a common shape would mean guessing a structured
-  code out of DBT's prose, which this project's "verified only, never
-  inferred" principle doesn't allow (see `doc/catalog-overlap.md`).
+- **`license`** — each source's own fields, kept as the source gives them, plus one field
+  common to every source:
+  - **`spdx`** (since 2026-12-03): the licence as a list of SPDX ids, or `null`.
+    - A CC licence with its version: its SPDX id (`CC-BY-SA-4.0`). Without a stated version:
+      `LicenseRef-CC-BY-ND` (SPDX's form for an id outside its list), so ND, NC and SA still
+      show.
+    - Public domain: `LicenseRef-PublicDomain` (SPDX has no id for it). CC0: `CC0-1.0`.
+    - Several ids when the source states several licences: alternatives (openbible's dual
+      licences), or an older and a newer notice on one page (many eBible pages state CC
+      BY-NC-ND 3.0 and also a 4.0 licence, sometimes a different one). Treat an edition as
+      no-derivatives if any of its ids is.
+    - `null`: a plain copyright, "all rights reserved", or no licence stated. Not a licence
+      to reuse.
+    - Read only from the source's own words (a CC URL or name, "public domain"), never
+      guessed from the publisher: DBT from `mark`, helloAO from eBible's copyright page for
+      the translation (`licenseUrl`; the four helloAO translations not from eBible are
+      `null`), openbible from each licence's URL or type, inScript from `copyright`, PKF
+      from `license`. `pipeline/core/licence_spdx.py`.
+    - A client that leaves out no-derivatives texts looks for `ND` in any id.
   - DBT: `{"mark": "<raw text>"}`.
   - PKF: `{"license", "holder", "source", "noticeUrl"}` — PKF's own
     structured copyright block, field names kept close to source.

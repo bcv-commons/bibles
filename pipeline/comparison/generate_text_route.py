@@ -22,8 +22,9 @@ audiobiblia, e: eBible, c: CrossWire). Routes, in order of preference (agreed wi
   structured exists.
   `why: not_in_fileset_listing`: DBT's fileset listing (catalog/text.json) has no text for
   the version but dbt/_catalog.json does, and the comparison read it as plain text.
-- pkf: a PKF collection (`id`, the .pkf file under cdn.bibel.wiki/pkf/<iso>/). Its reading
-  route is not settled yet.
+- PKF collections: se-regional-pwa publishes each one decoded, as per-chapter Sofria next to
+  the .pkf (found 2026-12-03, all 585 collections): route `sofria`, `path`
+  pkf/<iso>/sofria/ (a language's other collection in a subfolder, pkf/niy/sofria/fra_C02/).
 - inscript: the Digital Bible Society's inScript chapter HTML (`id`, the DBS id), read from
   inscript.bible.cloud directly (added 2026-11-23). No reader in tools/verse-text yet.
 
@@ -47,7 +48,6 @@ ROUTES = {
     "usx": "the source's USX; read with usx_to_usj.py / usx_to_sofria.mjs (tools/verse-text)",
     "helloao": "helloAO chapter JSON through tools/verse-text's converter, then extract_usj",
     "plain": "plain verse text; read with tools/verse-text's plain reader",
-    "pkf": "a PKF collection; reading route not settled yet",
     "inscript": "the Digital Bible Society's chapter HTML, https://inscript.bible.cloud/content/texts/<id>/<ic><chapter>.html "
                 "(ic: the book's inScript code in books.json); verses are span.v[data-id]; not yet in tools/verse-text",
 }
@@ -99,7 +99,7 @@ def from_overlap(entries: dict) -> None:
     """catalog/overlap.json can file an edition under another (iso, canon) than its own
     files suggest (an iso it was matched under, or a testament helloAO's completeness file
     doesn't flag): give those rows the same route, so every reachable id there has one."""
-    ours = {i: r for v in entries.values() for i, r in v.items() if i[0] in "oecs"}
+    ours = {i: r for v in entries.values() for i, r in v.items() if i[0] in "oecsp"}
     overlap = json.loads((CATALOG_DIR / "overlap.json").read_text())["entries"]
     for key, clusters in overlap.items():
         for c in clusters:
@@ -129,13 +129,17 @@ def own(entries: dict, source: str, prefix: str, route: str) -> None:
 
 
 def pkf(entries: dict) -> None:
+    """se-regional-pwa's per-chapter Sofria of each collection, pkf/<iso>/sofria/<BOOK>/<ch>.sofria.json.
+    The language's own collection (<iso>_C..) is at the folder's root, any other in a subfolder
+    named after it. p:<ISO>PKF is the language's own collection."""
     manifest = json.loads((API_CACHE / "pkf-manifest.json").read_text())["languages"]
     for iso, e in manifest.items():
-        for c in e.get("collections", []):
+        cols = sorted(e.get("collections", []), key=lambda c: not c["pkf"].startswith(f"{iso}_"))
+        for c in cols[:1]:
             cov = c.get("coverage") or {}
             canons = [k for k, has in (("nt", cov.get("n", True)), ("ot", cov.get("o"))) if has]
             for canon in canons:
-                entries.setdefault(f"{iso}:{canon}", {}).setdefault(f"p:{iso.upper()}PKF", {"route": "pkf", "id": c["pkf"]})
+                entries.setdefault(f"{iso}:{canon}", {}).setdefault(f"p:{iso.upper()}PKF", {"route": "sofria", "path": f"pkf/{iso}/sofria/"})
 
 
 def inscript(entries: dict) -> None:

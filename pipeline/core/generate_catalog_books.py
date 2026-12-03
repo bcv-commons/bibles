@@ -21,11 +21,15 @@ Source: purely local, already-cached data — no live fetch happens here
   - inScript:  internal-data/api-cache/inscript/info/<ID>.json (fetch_inscript_cache.py,
                the Digital Bible Society's reader) + api-cache/dbs/bibles/<ID>.json for the
                copyright (added 2026-11-23)
+  - helloAO's licence: eBible's copyright page per translation,
+               internal-data/api-cache/ebible/copyright/<id>.htm (fetch_ebible_copyright.py)
 
-Deliberately NOT a forced common shape across sources — DBT's free-text
-`mark` field is passed through verbatim rather than parsed into a
-structured license code (would be a guess, against this project's
-"verified only, never inferred" principle); PKF's richer toc2/per-chapter
+Deliberately NOT a forced common shape across sources — each source's own licence fields
+are passed through verbatim (DBT's free-text `mark`, PKF's block, helloAO's link,
+openbible's list). One field is common to all (2026-12-03, asked by studio-bibel-wiki):
+`license.spdx`, the licence as SPDX ids where the source names it outright (a CC URL or
+name, public domain), None for a plain copyright or nothing stated (licence_spdx.py). It is
+read from the source's own words, never guessed from the publisher. PKF's richer toc2/per-chapter
 verse counts and helloAO's third name tier are kept even though the other
 sources don't have an equivalent, rather than dropped for uniformity.
 openbible follows the same discipline — its `licenses[]` array (often
@@ -44,6 +48,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from paths import API_CACHE, PKF_BOOKS_CACHE, HELLOAO_BOOKS_CACHE, EXPORT, SORTED_DIR  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import licence_spdx  # noqa: E402
+from fetch_ebible_copyright import CACHE as EBIBLE_COPYRIGHT, ebible_id  # noqa: E402
 
 BOOKS_OUT_DIR = EXPORT / "catalog"
 
@@ -159,7 +166,11 @@ def dbt_fileset_isos():
 # ---- PKF ----
 
 def load_pkf():
-    """iso -> {"p:<collectionId>": {...}}"""
+    """iso -> {"p:<ISO>PKF": {...}}: the language's own collection, under the same id as
+    overlap.json, text-route.json and index.json (2026-12-03; was p:<abbr>, e.g. p:C01).
+    `collection` is the collection's own name (aau_C01), as the .pkf file and the compact
+    alignments name it. Another collection of the language (niy's French fra_C02) is
+    p:<collection name>."""
     out = {}
     manifest_path = API_CACHE / "pkf-manifest.json"
     if not manifest_path.exists():
@@ -203,7 +214,6 @@ def load_pkf():
             except Exception:
                 continue
 
-            collection_id = catalog.get("selectors", {}).get("abbr") or collection.get("catalog", "").split("_")[-1]
             entry = {"n": lang.get("nm") or iso}
 
             copyright_block = app_config.get("copyright") or {}
@@ -250,7 +260,10 @@ def load_pkf():
             if books:
                 entry["books"] = books
 
-            out.setdefault(iso, {})[f"p:{collection_id}"] = entry
+            base = collection["pkf"].split(".")[0]
+            entry["collection"] = base
+            key = f"p:{iso.upper()}PKF" if base.startswith(f"{iso}_") else f"p:{base}"
+            out.setdefault(iso, {})[key] = entry
     return out
 
 
@@ -480,6 +493,34 @@ def merge(*sources):
     return merged
 
 
+def spdx(key: str, lic: dict) -> list[str] | None:
+    """`license.spdx` for any source (licence_spdx.py): the licence as SPDX ids, None where
+    the source states only a copyright or nothing we can read."""
+    src = key[0]
+    if src == "d":
+        return licence_spdx.from_text(lic.get("mark"))
+    if src == "p":
+        v = lic.get("license") or ""
+        return [v] if v.startswith("CC") else licence_spdx.from_text(v)
+    if src == "o":
+        out = []
+        for x in lic.get("licenses") or []:
+            for i in licence_spdx.from_url(x.get("url")) or licence_spdx.from_text(x.get("type")) or []:
+                if i not in out:
+                    out.append(i)
+        return out or None
+    if src == "s":
+        return licence_spdx.from_text(lic.get("copyright"))
+    if src == "h":
+        tid = ebible_id(lic.get("licenseUrl"))
+        page = EBIBLE_COPYRIGHT / f"{tid}.htm" if tid else None
+        if not page or not page.exists():
+            return None
+        raw = page.read_text(encoding="utf-8", errors="replace")
+        return licence_spdx.from_url(raw) or licence_spdx.from_text(re.sub(r"<[^>]+>", " ", raw))
+    return None
+
+
 def main():
     dbt = load_dbt()
     pkf = load_pkf()
@@ -487,6 +528,10 @@ def main():
     openbible = load_openbible()
     inscript = load_inscript()
     merged = merge(dbt, pkf, helloao, openbible, inscript)
+    for entries in merged.values():
+        for key, entry in entries.items():
+            lic = entry.setdefault("license", {})
+            lic["spdx"] = spdx(key, lic)
 
     written = 0
     for iso, entries in sorted(merged.items()):

@@ -18,7 +18,7 @@ python3 fetch_catalog_index.py spa       # or: node fetch_catalog_index.js spa
 | `fetch_catalog_overlap` | See the distinct options for a language, and the recommended default | No |
 | `fetch_helloao` | Fetch a chapter of readable text from helloAO | No |
 | `fetch_dbt` | Fetch a chapter of readable text from DBT | **Yes** — your own [Bible Brain API key](https://www.faithcomesbyhearing.com/bible-brain) |
-| `fetch_pkf` | Fetch a language's `.pkf` file | No, but see below |
+| `fetch_pkf` | Fetch a chapter of a PKF collection's text (Sofria) | No |
 | `fetch_obs` | Fetch an OBS story (Open Bible Stories), either `contentLayout` | No |
 
 Try them against `spa` (Spanish) or `aai` (Arifama-Miniafia) — both used
@@ -26,18 +26,20 @@ as examples throughout the rest of `doc/`. For `fetch_obs`, try `ahr`
 (standard layout, has audio) or `amh` (standard layout, text-only) —
 `node fetch_obs.js ahr` / `python3 fetch_obs.py ahr`.
 
-## PKF needs one more step
+## PKF: read the Sofria, not the `.pkf`
 
-A `.pkf` file isn't plain text — it's a compressed Proskomma "succinct
-docSet". `fetch_pkf` only downloads it; to turn it into readable text,
-decode it with the real, working decoder already in this repo:
+se-regional-pwa publishes every PKF collection decoded, one Sofria file
+per chapter (`pkf/<iso>/sofria/<BOOK>/<chapter>.sofria.json`).
+`fetch_pkf` reads one with `tools/verse-text`'s Sofria reader, the same as
+for every other source:
 
 ```bash
-node fetch_pkf.js aai
-node ../../tools/pkf-decode/decode.mjs aai.pkf --out out/ --book REV
+node fetch_pkf.js aai MRK 1          # or: python3 fetch_pkf.py aai MRK 1
 ```
 
-Or in Python, with the same output:
+The `.pkf` file next to it (a compressed Proskomma "succinct docSet")
+holds the whole collection; decode it only if you want everything at
+once, with [`tools/pkf-decode/`](../../tools/pkf-decode/) (Node) or
 [`tools/pkf-decode-py/`](../../tools/pkf-decode-py/) (standard library only).
 
 ## Want more detail than these examples show?
