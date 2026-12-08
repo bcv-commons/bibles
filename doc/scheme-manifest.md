@@ -76,11 +76,13 @@ Tanakh only.
 ## lxx (Septuagint)
 
 - Shape: `_vrs/lxx.vrs` `abfcbfa86f888598f06cb3797cb9fe0b3854ded674e372e03d39ca9d6e6761e2`
-- Map: `_vrs/map/lxx-to-eng.json` `04b561ba4d99037fa9332a6d5348e4a66f4a71107abe63addff1067a34f7abb9` (4,748 rows, including 28 Greek Esther rows; 28 rows outside our shapes, kept and listed in the map file)
-- TVTMS: `902681f77a4a2975b809555ff3c35ffe3c48a1d5` (pinned 2026-10-09). Derived by `pipeline/core/derive_tvtms_org_eng.py` from TVTMS's `Greek` sections, with its second Greek edition (`Greek2`) for MAL 3, JER 34 and 4MA 7, 8, 12, the chapters where it fits `lxx.vrs` better. Book codes are mapped by `data/vrs/crosswalk-lxx.toml` (DAN → DAG, NEH → EZR chapter + 10, 2CH 37 → MAN). Greek Esther comes from the hand-curated supplement `data/vrs/esg-lxx-to-eng.tsv`.
+- Map: `_vrs/map/lxx-to-eng.json` `e1588c031b65e29e3765c2de93502d252501917a1919b8b68416ed92d6151b98` (4,824 rows, including 28 Greek Esther rows; 1 row outside our shapes, BAR 3:38, kept and listed in the map file)
+- TVTMS: `902681f77a4a2975b809555ff3c35ffe3c48a1d5` (pinned 2026-10-09). The scheme is the numbering of Brenton's Greek text (`grc_bre`), not Rahlfs: they differ, e.g. in DEU 28-29 and EXO 21:16-17. `pipeline/core/derive_tvtms_org_eng.py` takes each chapter from the source that fits that text: TVTMS's `Greek` sections; its second Greek edition (`Greek2`) for JER 32, 34 and 4MA 7, 8, 12; its Hebrew column for GEN 32, EXO 7, 8, 22, 25, 28, 40, LEV 5-7, NUM 6, 13, 17, DEU 13, 14, 23 and Nehemiah 10 (EZR 20); English numbering for Daniel 4 (DAG 4). Where no column fits, the rows are read off `grc_bre` (`LXX_TEXT_RANGES`, `LXX_TEXT_MULTI`): EXO 21:37, 39:11-21, LEV 8, NUM 21, 27, 1KI 5, PSA 12, JER 25, 30, MAL 3. Book codes are mapped by `data/vrs/crosswalk-lxx.toml` (DAN → DAG, NEH → EZR chapter + 10, 2CH 37 → MAN). Greek Esther comes from the hand-curated supplement `data/vrs/esg-lxx-to-eng.tsv`.
+- **Corrected 2026-12-08** (the previous map was `04b561ba…`): bcv-query found chapters read from a TVTMS column for another Greek edition, so every verse in them pointed to a neighbouring verse. Those chapters are the ones listed above, except JER 34 and 4 Maccabees, which haven't changed. Rows for verses `grc_bre` doesn't have (LEV 6:31-40, NUM 13:34, JER 29:8-23, 32:1-14) are gone.
+- Checked on the words: `make vrs-check-lxx` compares every Greek verse of the Hebrew Bible's books with BSB and fails when a chapter looks shifted (21 chapters on the previous map, none now). EXO 37-38 are known open passages. Not covered: the deuterocanon and Greek Esther.
 - One-to-one: no source maps to two verses and no English verse is the target of two. Psalm titles are the one intended exception: a two-verse superscription maps both verses to the title (PSA 50:1 and 50:2 → PSA 51:title; the same for 52, 54 and 60), as in every map. The unpinned map it replaces had 141 and 191 of these (the collisions bcv-query found).
-- Compared with that map: 4,748 of its 5,109 rows are kept with the same target and none are added. Dropped: 202 collision rows, and 159 rows that are now identity, mostly renumberings from the second Greek edition in chapters where the first fits `lxx.vrs` better (DEU, JOB, HAG, SIR, TOB, WIS, HOS, 1ES, ZEC, EXO), plus 15 Prayer of Manasseh rows that mapped verses to themselves.
-- Multi-verse: `_vrs/map/lxx-to-eng.multiverse.json` `40dad35a96aa383a0ade94e2fc748a2e25be7a5f108392cd57651d87ab59a93b` (54 relations). Of the 118 Greek verses with no row whose own number is another row's target, they cover 32; 11 fall in passages whose verse order differs (range-to-range, not expressed), and 74 (JER 30/32, LEV 7, EXO 38-40, 1ES) have no TVTMS relation in the sections we read: still open.
+- As of 2026-10-09, compared with that map: 4,748 of its 5,109 rows are kept with the same target and none are added. Dropped: 202 collision rows, and 159 rows that are now identity, mostly renumberings from the second Greek edition in chapters where the first fits `lxx.vrs` better (DEU, JOB, HAG, SIR, TOB, WIS, HOS, 1ES, ZEC, EXO), plus 15 Prayer of Manasseh rows that mapped verses to themselves.
+- Multi-verse: `_vrs/map/lxx-to-eng.multiverse.json` `0d0fbf73196efb65a4f75ab9a5140f5be67f073db5216a6173b6c51663508aab` (53 relations, 7 of them read off `grc_bre`). Still open: EXO 36-38, where the Greek orders the verses differently, and 1 Esdras.
 - Known gap: Esther 5:1-14 (Addition D, interleaved; varies by edition) has no rows.
 - Editions: helloAO `grc_bre`, `eng_boy`.
 - `lxx.vrs` has no New Testament.
@@ -102,9 +104,9 @@ known gaps.
 | `catm-to-org.json` | `b16f5e2e1ed8bc16d5cb7d0cc0850eb940693665395a9af3c4d2808e4587ef4d` | 41 | 1 | 0 | 284 |
 | `rso-to-org.json` | `e608cfd06f6c5ae3d404f5d723607a35067042a5c06ea82bf6b7e99c5a7e9d37` | 3,330 | 7 | 0 | 119 |
 | `vul-to-org.json` | `6735adc65f4b1b29554c181ce40eb41bff695fdd0d8fca6e6fec5f3cd54e098b` | 3,482 | 35 | 0 | 284 |
-| `lxx-to-org.json` | `30ad68cf2f77d4f93424a41683fbc503f3b019b5ceca3af89eca99751d96f7a8` | 4,388 | 20 | 69 | 158 |
+| `lxx-to-org.json` | `af50e06ad962faff66f79d129e2130703a170a964846c775ec1d9630c331b0ed` | 4,150 | 17 | 34 | 118 |
 
 Checks: `eng-to-org` is exactly `org-to-eng` inverted (PSA 13:6 as a multi-verse relation);
-no org verse is the target of two rows in any map. `lxx`'s 69 flagged groups are its known
-open passages (EXO 28 and 36–40, JER 25/30/32, LEV 7, 1KI 5/7, Daniel 4), where the Greek
-orders verses differently. `orgw`'s one unmatched verse is NEH 7:68.
+no org verse is the target of two rows in any map. `lxx`'s 34 flagged groups are its known
+open passages (EXO 36–38, 1KI 5/7), where the Greek orders verses differently, and JER
+32:1–14, which `lxx.vrs` counts but the Greek text doesn't have. `orgw`'s one unmatched verse is NEH 7:68.

@@ -100,7 +100,9 @@ PSA 13:5-6 and ISA 63:19 / 64:1, plus two in the New Testament (ACT 19:40-41,
 2CO 13:12-13). `orgw`, `catm` and `rso` have the ones that hold in their own
 numbering (e.g. `orgw` puts Hebrew 1SA 21:1 at 20:43, so its relation is
 `1SA 20:42-43 → 1SA 20:42`); `vul` and `lxx` have their own, from TVTMS's Latin and
-Greek sections. Each file lists TVTMS's own evidence (line and action) per relation,
+Greek sections; a few of `lxx`'s are read off the Greek text itself (`"text": "grc_bre"`
+in the evidence). `lxx` is the numbering of Brenton's Greek text, not Rahlfs (see
+`doc/scheme-manifest.md`). Each file lists TVTMS's own evidence (line and action) per relation,
 and any relation it couldn't express (`flagged_not_published`; for `org`, NEH 7:68,
 which most Hebrew manuscripts lack). The `data/vrs/tvtms-*-to-eng.derived.tsv` files
 in this repo are the single-verse rows only: use the published JSON.

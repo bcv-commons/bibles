@@ -783,7 +783,41 @@ LXX_OUT = REPO_ROOT / "data" / "vrs" / "tvtms-lxx-to-eng.derived.tsv"
 # than the main one (`Greek`). Chosen 2026-10-09 by applying each edition as a full
 # map to every verse of lxx.vrs and counting collisions and invalid targets, book by
 # book and chapter by chapter (internal-docs/versification-index-followups-2026-10-08.md).
-LXX_GREEK2_CHAPTERS = {("MAL", 3), ("JER", 34), ("4MA", 7), ("4MA", 8), ("4MA", 12)}
+LXX_GREEK2_CHAPTERS = {("JER", 32), ("JER", 34), ("4MA", 7), ("4MA", 8), ("4MA", 12)}
+# lxx.vrs is Brenton's Greek text (grc_bre). TVTMS's Greek sections describe editions whose
+# chapters end elsewhere (its TEST lines say so), so some chapters need another source. Found
+# by bcv-query and checked verse by verse on grc_bre's words 2026-12-08
+# (check_lxx_map_text.py). Chapters are in TVTMS's book codes.
+# Numbered as the Hebrew: the rows are TVTMS's Hebrew column, none where that equals English.
+LXX_HEBREW_CHAPTERS = {("GEN", 32), ("EXO", 7), ("EXO", 8), ("EXO", 22), ("EXO", 25), ("EXO", 28),
+                       ("EXO", 40), ("LEV", 5), ("LEV", 6), ("LEV", 7), ("NUM", 6), ("NUM", 13),
+                       ("NUM", 17), ("DEU", 13), ("DEU", 14), ("DEU", 23), ("NEH", 10)}
+# Numbered as English: no rows.
+LXX_ENGLISH_CHAPTERS = {("DAN", 4)}
+# Read off grc_bre, where no TVTMS column fits: (book, chapter, first, last, English chapter,
+# English first). These replace whatever TVTMS gives for the same verses.
+LXX_TEXT_RANGES = [
+    ("EXO", 21, 37, 37, 22, 1),
+    ("EXO", 39, 11, 11, 39, 32), ("EXO", 39, 13, 13, 39, 1), ("EXO", 39, 14, 14, 39, 33),
+    ("EXO", 39, 15, 15, 39, 39), ("EXO", 39, 16, 16, 39, 38), ("EXO", 39, 17, 17, 39, 37),
+    ("EXO", 39, 18, 18, 39, 36), ("EXO", 39, 19, 19, 39, 41), ("EXO", 39, 20, 20, 39, 40),
+    ("EXO", 39, 21, 21, 39, 34),
+    ("LEV", 8, 19, 28, 8, 20), ("NUM", 21, 20, 20, 21, 21), ("NUM", 27, 4, 6, 27, 5),
+    ("1KI", 5, 1, 1, 4, 27), ("1KI", 5, 14, 14, 4, 34), ("1KI", 5, 30, 32, 5, 16),
+    ("PSA", 12, 1, 6, 13, 1),  # the title is part of verse 1
+    ("JER", 25, 20, 20, 49, 34),
+    # Edom, Ammon, Kedar, Damascus
+    ("JER", 30, 1, 16, 49, 7), ("JER", 30, 17, 22, 49, 1), ("JER", 30, 23, 28, 49, 28), ("JER", 30, 29, 33, 49, 23),
+    ("MAL", 3, 19, 21, 4, 1), ("MAL", 3, 22, 23, 4, 5), ("MAL", 3, 24, 24, 4, 4),
+]
+# Multi-verse relations read off grc_bre the same way: (lxx, English). Their verses have no
+# single-verse row.
+LXX_TEXT_MULTI = [("LEV 8:18", "LEV 8:18-19"), ("LEV 8:29-30", "LEV 8:30"),
+                  ("NUM 21:19", "NUM 21:19-20"), ("NUM 21:21-22", "NUM 21:22"),
+                  ("NUM 27:3", "NUM 27:3-4"), ("NUM 27:7-8", "NUM 27:8"),
+                  ("JER 25:13-14", "JER 25:13")]  # "what Jeremiah prophesied against the nations"
+# Single-verse rows that are the first verse of a multi-verse relation, which stays published.
+LXX_MULTI_FIRST = {"1KI 5:1"}  # 4:27-28
 _LXX_REF = re.compile(r"^(\S+) (\d+):(\d+)$")
 
 
@@ -804,6 +838,18 @@ def _in_lxx(ref: str) -> tuple[str, int, int] | None:
     return book, c, v
 
 
+def _verses(ref: str) -> list[str]:
+    """`LEV 8:29-30` -> its verses (one chapter)."""
+    head, v = ref.split(":")
+    first, _, last = v.partition("-")
+    return [f"{head}:{n}" for n in range(int(first), int(last or first) + 1)]
+
+
+def _lxx_text_rows() -> dict[str, str]:
+    return {f"{b} {c}:{v}": f"{b} {ec}:{ev + v - first}"
+            for b, c, first, last, ec, ev in LXX_TEXT_RANGES for v in range(first, last + 1)}
+
+
 def _offset(a: str, b: str) -> tuple[int, int] | None:
     ma, mb = _LXX_REF.match(a), _LXX_REF.match(b)
     if not (ma and mb) or ma.group(1) != mb.group(1):
@@ -812,8 +858,9 @@ def _offset(a: str, b: str) -> tuple[int, int] | None:
 
 
 def derive_lxx(path: Path) -> tuple[list[tuple[str, str]], dict]:
-    """lxx = TVTMS's `Greek` sections, with `Greek2` for LXX_GREEK2_CHAPTERS, Old
-    Testament and deuterocanon. Rows keep TVTMS's book codes; crosswalk-lxx.toml maps
+    """lxx = TVTMS's `Greek` sections, with `Greek2` for LXX_GREEK2_CHAPTERS, the Hebrew
+    column for LXX_HEBREW_CHAPTERS, nothing for LXX_ENGLISH_CHAPTERS and LXX_TEXT_RANGES
+    over all of them; Tanakh and deuterocanon. Rows keep TVTMS's book codes; crosswalk-lxx.toml maps
     them to lxx.vrs codes and drops non-Greek books, as it did for the baseline.
 
     Targets must be valid in eng.vrs. Sources must be in a chapter lxx.vrs has; a verse
@@ -837,9 +884,18 @@ def derive_lxx(path: Path) -> tuple[list[tuple[str, str]], dict]:
 
     greek = section_pairs(path, lambda lab: _has_part(lab, "Greek"))
     greek2 = section_pairs(path, lambda lab: _has_part(lab, "Greek2"))
-    pairs = ({(a, b) for a, b in greek if chapter(a) not in LXX_GREEK2_CHAPTERS}
-             | {(a, b) for a, b in greek2 if chapter(a) in LXX_GREEK2_CHAPTERS})
-    pairs = {(a, b) for a, b in pairs if usable(a, b)}
+    hebrew = {(norm(a), norm(b)) for a, b in derive(path)[0]}
+    text = _lxx_text_rows()
+    merged = {x for a, _ in LXX_TEXT_MULTI for x in _verses(a)}
+    not_greek = LXX_GREEK2_CHAPTERS | LXX_HEBREW_CHAPTERS | LXX_ENGLISH_CHAPTERS
+    pairs = ({(a, b) for a, b in greek if chapter(a) not in not_greek}
+             | {(a, b) for a, b in greek2 if chapter(a) in LXX_GREEK2_CHAPTERS}
+             | {(a, b) for a, b in hebrew if chapter(a) in LXX_HEBREW_CHAPTERS})
+    pairs = {(a, b) for a, b in pairs if a not in text and a not in merged and usable(a, b)} | set(text.items())
+    # TVTMS's JER 29:8-23 is grc_bre's 30:1-16; lxx.vrs's chapter 29 ends at verse 7
+    taken = set(text.values())
+    pairs = {(a, b) for a, b in pairs if a in text or b not in taken or not (p := _in_lxx(a))
+             or 1 <= p[2] <= lxx[p[0]][p[1]]}
     targets_of = collections.defaultdict(set)
     for a, b in pairs:
         targets_of[a].add(b)
@@ -894,7 +950,8 @@ def write_lxx(path: Path) -> None:
     LXX_OUT.write_text(
         f"# DERIVED from TVTMS at {TVTMS_COMMIT} (sha256 {TVTMS_SHA256}) by "
         f"pipeline/core/derive_tvtms_org_eng.py (lxx: Greek sections, Greek2 for "
-        f"{', '.join(f'{b} {c}' for b, c in sorted(LXX_GREEK2_CHAPTERS))}; Tanakh and "
+        f"{', '.join(f'{b} {c}' for b, c in sorted(LXX_GREEK2_CHAPTERS))}, Hebrew column for "
+        f"{', '.join(f'{b} {c}' for b, c in sorted(LXX_HEBREW_CHAPTERS))}, LXX_TEXT_RANGES from grc_bre; Tanakh and "
         f"deuterocanon; TVTMS book codes, mapped by crosswalk-lxx.toml). TVTMS is CC BY 4.0, STEPBible.org.\n"
         "source_ref\tstandard_ref\taction\n"
         + "".join(f"{a}\t{b}\t{action_for(a, b)}\n" for a, b in rows),
@@ -959,7 +1016,8 @@ def section_multiverse(path: Path, label_of, src_shape: dict, single_sources: se
 
 
 def write_section_multiverse(path: Path, scheme: str, rows: list, label_of, src_shape: dict,
-                             to_scheme=lambda ref: ref) -> None:
+                             to_scheme=lambda ref: ref, text_multi: tuple = (), text_id: str = "") -> None:
+    """text_multi: relations read off the scheme's own text (text_id), added to TVTMS's."""
     single_sources = {to_scheme(a) for a, _ in rows}
     single_pairs = frozenset((to_scheme(a), b) for a, b in rows)
     accepted, flagged = section_multiverse(path, label_of, src_shape, single_sources, to_scheme, single_pairs)
@@ -973,12 +1031,13 @@ def write_section_multiverse(path: Path, scheme: str, rows: list, label_of, src_
         "attribution": "https://STEPBible.org",
         "tvtms_rev": TVTMS_COMMIT,
         "tvtms_sha256": TVTMS_SHA256,
-        "map": [{"s": r["s"], "t": r["t"]} for r in accepted],
+        "map": [{"s": r["s"], "t": r["t"]} for r in accepted] + [{"s": a, "t": b} for a, b in text_multi],
         "evidence": [{"s": r["s"], "t": r["t"], "tvtms_line": r["tvtms_line"],
-                      "tvtms_action": r["tvtms_action"]} for r in accepted],
+                      "tvtms_action": r["tvtms_action"]} for r in accepted]
+        + [{"s": a, "t": b, "text": text_id} for a, b in text_multi],
         "flagged_not_published": flagged,
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"[tvtms] {scheme} multi-verse: {len(accepted)} relations -> {out.relative_to(REPO_ROOT)}; flagged {len(flagged)}")
+    print(f"[tvtms] {scheme} multi-verse: {len(accepted) + len(text_multi)} relations -> {out.relative_to(REPO_ROOT)}; flagged {len(flagged)}")
 
 
 def write_vul_lxx_multiverse(path: Path) -> None:
@@ -991,8 +1050,12 @@ def write_vul_lxx_multiverse(path: Path) -> None:
         return f"{pos[0]} {pos[1]}:{pos[2]}" if pos else ref
 
     def lxx_label(ch):  # ch is in lxx coordinates here; LXX_GREEK2_CHAPTERS uses TVTMS's
+        if ch in LXX_HEBREW_CHAPTERS or ch in {("DAG", 4), ("EZR", 20)}:
+            return None  # numbered as the Hebrew or English, verse for verse
         return "Greek2" if ch in LXX_GREEK2_CHAPTERS else "Greek"
-    write_section_multiverse(path, "lxx", lxx_rows, lxx_label, _shape(LXX_VRS), lxx_code)
+    lxx_rows = [(a, b) for a, b in lxx_rows if a not in LXX_MULTI_FIRST]
+    write_section_multiverse(path, "lxx", lxx_rows, lxx_label, _shape(LXX_VRS), lxx_code,
+                             tuple(LXX_TEXT_MULTI), "grc_bre")
 
 
 def main() -> None:

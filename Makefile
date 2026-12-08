@@ -9,7 +9,7 @@ CORE := pipeline/core
         publish-openbible publish-openbible-dry \
         publish-audiobiblia publish-audiobiblia-dry mirror-audiobiblia-audio publish-audiobiblia-audio publish-audiobiblia-audio-dry \
         sofria-openbible sofria-audiobiblia stage-sofria openbible-editions publish-sofria publish-sofria-meta publish-sofria-dry retire-verse-json retire-verse-json-dry \
-        publish-vrs-maps publish-vrs-maps-dry publish-vrs-index publish-vrs-index-dry vrs-check \
+        publish-vrs-maps publish-vrs-maps-dry publish-vrs-index publish-vrs-index-dry vrs-check vrs-check-lxx \
         cache fetch-dbt-catalog sort-dbt-catalog fetch-catalog-books align-pull align-pull-dry fetch-dbt-timing fetch-pkf-audio \
         fetch-obs-batches fetch-obs-catalog fetch-obs-repos fetch-obs-titles fetch-obs-video obs-metadata publish-obs publish-obs-dry \
         langs-catalog check help
@@ -310,10 +310,14 @@ publish-vrs-maps: ## Upload export/_vrs/map/{org,orgw,catm,rso,vul,lxx}-to-eng.j
 publish-vrs-maps-dry: ## Dry-run the verse-map upload (no writes)
 	DRY_RUN=1 bash $(CORE)/publish-vrs-maps.sh
 
+vrs-check-lxx: ## Check lxx-to-eng on the words of Brenton's Greek text against BSB (fails when a chapter is shifted)
+	$(PYTHON) $(CORE)/check_lxx_map_text.py $(ARGS)
+
 vrs-check: ## Verify pinned TVTMS input, re-derive org->eng, rebuild maps, print org row count and sha256
 	$(PYTHON) $(CORE)/derive_tvtms_org_eng.py --check
 	$(PYTHON) $(CORE)/derive_tvtms_org_eng.py
 	$(MAKE) vrs-map
+	$(MAKE) vrs-check-lxx
 	@echo "── org-to-eng.json row count and sha256:"
 	@python3 -c "import json;print(len(json.load(open('export/_vrs/map/org-to-eng.json'))['map']),'rows')"
 	@shasum -a 256 export/_vrs/map/org-to-eng.json | cut -c1-64

@@ -1,4 +1,4 @@
-# DERIVED from TVTMS at 902681f77a4a2975b809555ff3c35ffe3c48a1d5 (sha256 63058e0f20201af4bdaa7d830da5be8f493455d947c5f147d84840b33db9ddf8) by pipeline/core/derive_tvtms_org_eng.py (vul: Latin sections; Old Testament and deuterocanon only, New Testament excluded by decision 2026-10-05). TVTMS is CC BY 4.0, STEPBible.org.
+# DERIVED from TVTMS at 902681f77a4a2975b809555ff3c35ffe3c48a1d5 (sha256 63058e0f20201af4bdaa7d830da5be8f493455d947c5f147d84840b33db9ddf8) by pipeline/core/derive_tvtms_org_eng.py (vul: Latin sections; Tanakh and deuterocanon only, New Testament excluded by decision 2026-10-05). TVTMS is CC BY 4.0, STEPBible.org.
 source_ref	standard_ref	action
 1KI 22:45	1KI 22:44	Renumber verse
 1KI 22:46	1KI 22:45	Renumber verse
