@@ -31,6 +31,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import download_language_content as dl  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from paths import API_CACHE, EXPORT  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
+from dbt_ids import mono_catalog as _mono_catalog  # noqa: E402  (DBT ids, not MONO's cut ones)
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "comparison"))
 from compare_all import dbt_candidates  # noqa: E402
 
@@ -133,7 +135,7 @@ def main() -> None:
     ntc = NtClassifier(schemes, json.loads((EXPORT / "_vrs" / "map" / "nt-variants.json").read_text()))
     chapters = sorted(ntc.tested)
     index = json.loads((EXPORT / "dbt" / "_vrs" / "index.json").read_text())["l"]
-    catalog = json.loads((API_CACHE / "dbt-catalog.json").read_text())
+    catalog = _mono_catalog()
 
     cache = json.loads(CACHE.read_text()) if CACHE.is_file() else {}
     if "_reference" not in cache:

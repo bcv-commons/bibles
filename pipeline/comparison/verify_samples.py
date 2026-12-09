@@ -53,6 +53,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "research"))
 from confirm_text_availability import resolve_fileset  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from paths import ALL_COMPARISONS_FILE, ALL_DIAGNOSIS_FILE, API_CACHE, INTERNAL_DATA, TEXT_DIR  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
+from dbt_ids import mono_catalog as _mono_catalog  # noqa: E402  (DBT ids, not MONO's cut ones)
 
 SAMPLE_DIR = TEXT_DIR / "BB"
 DEAD_FILESETS_LOG = INTERNAL_DATA / "dead-dbt-filesets.json"
@@ -146,7 +148,7 @@ def main():
     if not ids and not sweep_all:
         sys.exit("usage: verify_samples.py --id ID [--id ID ...] | --all")
 
-    catalog = json.loads((API_CACHE / "dbt-catalog.json").read_text())
+    catalog = _mono_catalog()
     comparisons = json.loads(ALL_COMPARISONS_FILE.read_text())
     diagnosis = json.loads(ALL_DIAGNOSIS_FILE.read_text()) if ALL_DIAGNOSIS_FILE.exists() else {}
     dead_log = json.loads(DEAD_FILESETS_LOG.read_text()) if DEAD_FILESETS_LOG.exists() else {}

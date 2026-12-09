@@ -42,6 +42,8 @@ from compare_pkf_dbt import compare  # noqa: E402
 from fetch_sources import dbt_text, helloao_text, pkf_text, ebible_text, own_usj_text, openbible_text, inscript_text, rclone_env  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from paths import API_CACHE, COMPARISON_RESULTS_DIR, OPENBIBLE_EDITIONS_FILE  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
+from dbt_ids import mono_catalog as _mono_catalog  # noqa: E402  (DBT ids, not MONO's cut ones)
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from diagnose_taxonomy import classify  # noqa: E402
@@ -167,7 +169,7 @@ def main():
         return (m.group(1), int(m.group(2))) if m else BOOK_FOR_CANON[v["canon"]]
 
     probe_by_group = {f"{v['iso']}:{v['canon']}": probe_of(v) for v in comparisons.values()}
-    catalog = json.loads((API_CACHE / "dbt-catalog.json").read_text())
+    catalog = _mono_catalog()
 
     candidates = best_match_pairs()
     results = json.loads(OUT_PATH.read_text()) if OUT_PATH.exists() else {}

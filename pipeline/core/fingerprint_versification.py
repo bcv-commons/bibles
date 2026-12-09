@@ -35,6 +35,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from paths import API_CACHE, EXPORT, REPO_ROOT, TEXT_DIR  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
+from dbt_ids import mono_catalog as _mono_catalog  # noqa: E402  (DBT ids, not MONO's cut ones)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 DETAILS_DIR = API_CACHE / "bibles" / "bible_details"
@@ -649,7 +651,7 @@ def main():
     # editions have no text to probe and are left out.
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "comparison"))
     from compare_all import dbt_candidates
-    catalog = json.loads((API_CACHE / "dbt-catalog.json").read_text())
+    catalog = _mono_catalog()
     nt_only_dbt = 0
     for p in sorted(DETAILS_DIR.glob("*.json")):
         try:

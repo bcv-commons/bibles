@@ -38,6 +38,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from paths import API_CACHE, CATALOG_DIR, DATA, EXPORT, HELLOAO_BOOK_COMPLETENESS_FILE  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
+from dbt_ids import mono_catalog as _mono_catalog  # noqa: E402  (DBT ids, not MONO's cut ones)
 
 NT = {"MAT", "MRK", "LUK", "JHN", "ACT", "ROM", "1CO", "2CO", "GAL", "EPH", "PHP", "COL", "1TH", "2TH",
       "1TI", "2TI", "TIT", "PHM", "HEB", "JAS", "1PE", "2PE", "1JN", "2JN", "3JN", "JUD", "REV"}
@@ -85,7 +87,7 @@ def dbt(entries: dict, overrides: dict) -> None:
 def dbt_catalog_only(entries: dict) -> None:
     """Versions with text in dbt/_catalog.json but none in DBT's fileset listing: the
     comparison fetched them as plain text (fetch_sources.dbt_text), so that route works."""
-    rows = json.loads((API_CACHE / "dbt-catalog.json").read_text())["versions"]
+    rows = _mono_catalog()["versions"]
     for iso, did, canon, *fields in rows:
         for f in fields:
             kind, _, rest = f.partition(":")

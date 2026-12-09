@@ -9,7 +9,7 @@ CORE := pipeline/core
         publish-openbible publish-openbible-dry \
         publish-audiobiblia publish-audiobiblia-dry mirror-audiobiblia-audio publish-audiobiblia-audio publish-audiobiblia-audio-dry \
         sofria-openbible sofria-audiobiblia stage-sofria openbible-editions publish-sofria publish-sofria-meta publish-sofria-dry retire-verse-json retire-verse-json-dry \
-        publish-vrs-maps publish-vrs-maps-dry publish-vrs-index publish-vrs-index-dry vrs-check vrs-check-lxx \
+        publish-vrs-maps publish-vrs-maps-dry publish-vrs-index publish-vrs-index-dry vrs-check vrs-check-lxx dbt-ids dbt-ids-check \
         cache fetch-dbt-catalog sort-dbt-catalog fetch-catalog-books align-pull align-pull-dry fetch-dbt-timing fetch-pkf-audio \
         fetch-obs-batches fetch-obs-catalog fetch-obs-repos fetch-obs-titles fetch-obs-video obs-metadata publish-obs publish-obs-dry \
         langs-catalog check help
@@ -25,6 +25,7 @@ help: ## Show available targets
 	@echo "  make versification    Fingerprint versification schemes"
 	@echo "  make version-info     Generate version-info artifact"
 	@echo "  make dbt-catalog      Generate catalog/text.json / catalog/audio.json / catalog/audio-index.json"
+	@echo "  make dbt-ids-check    Fail if a published DBT id is one DBT doesn't know (also run by publish-dbt/publish-catalog)"
 	@echo "  make text-route       Generate catalog/text-route.json (canonical text + reading route per edition)"
 	@echo "  make edition-struct   Generate catalog/edition-struct.json (per-edition metadata: script, direction, normalization, ...)"
 	@echo "  make catalog-books    Generate per-language /catalog/<iso[0]>/<iso>/books.json"
@@ -90,6 +91,7 @@ dbt-metadata: ## Generate media.json + versification + DBT catalogs for CDN
 	$(PYTHON) $(CORE)/generate_dbt_coverage.py
 	$(PYTHON) $(CORE)/generate_helloao_crosswalk.py
 	$(PYTHON) $(CORE)/generate_dbt_catalog.py
+	$(PYTHON) $(CORE)/dbt_ids.py --aliases
 	$(PYTHON) pipeline/comparison/generate_catalog_audio_index.py
 
 vrs: ## Verify + stage the standard .vrs scheme files
@@ -139,6 +141,12 @@ versification: ## Fingerprint DBT versification schemes
 version-info: ## Generate version-info artifact
 	$(PYTHON) $(CORE)/generate_version_info.py $(ARGS)
 
+dbt-ids: ## Write catalog/dbt-id-aliases.json (DBT ids that were published cut to 6 characters)
+	$(PYTHON) $(CORE)/dbt_ids.py --aliases
+
+dbt-ids-check: ## Fail if a published DBT id is one DBT doesn't know, or a cut 6-character one
+	$(PYTHON) $(CORE)/dbt_ids.py --check
+
 dbt-catalog: ## Generate catalog/text.json / catalog/audio.json from the fetched DBT catalog, and catalog/audio-index.json (all sources)
 	$(PYTHON) $(CORE)/generate_dbt_catalog.py $(ARGS)
 	$(PYTHON) pipeline/comparison/generate_catalog_audio_index.py
@@ -167,7 +175,7 @@ obs-metadata: ## Generate export/obs/<iso>/media.json + catalog/obs-index.json (
 # CDN publishing
 # ---------------------------------------------------------------------------
 
-publish-dbt: ## Upload dbt/ metadata to cdn.bibel.wiki (incremental delta)
+publish-dbt: dbt-ids-check ## Upload dbt/ metadata to cdn.bibel.wiki (incremental delta)
 	bash $(CORE)/publish-dbt.sh
 
 publish-dbt-dry: ## Dry-run CDN upload (no writes)
@@ -179,7 +187,7 @@ cleanup-dbt: ## Delete orphaned files from CDN
 cleanup-dbt-dry: ## Dry-run orphan cleanup (no deletes)
 	CLEANUP=1 DRY_RUN=1 bash $(CORE)/publish-dbt.sh
 
-publish-catalog: ## Upload export/catalog/ to cdn.bibel.wiki/catalog/
+publish-catalog: dbt-ids-check ## Upload export/catalog/ to cdn.bibel.wiki/catalog/
 	bash $(CORE)/publish-catalog.sh
 
 publish-catalog-dry: ## Dry-run CDN upload (no writes)

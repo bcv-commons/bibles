@@ -13,7 +13,12 @@
 reason = "Audio is 1978 Segond revision, text is Ostervald — systematic mismatch, 100% low quality"
 scope = "align"
 
+[fra.FRAPDVC]
+reason = "Cross-source merge with FRNO96 text — same mismatch issue as FRALSN"
+scope = "align"
+
 [fra.FRAPDV]
+# MONO's id for FRAPDVC (cut to 6 characters; DBT doesn't know it). Kept while MONO uses it.
 reason = "Cross-source merge with FRNO96 text — same mismatch issue as FRALSN"
 scope = "align"
 

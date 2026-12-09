@@ -39,6 +39,8 @@ from openbible_zip_cache import get_zip_bytes  # noqa: E402
 import download_language_content as dl  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from paths import API_CACHE, COMPARISON_RESULTS_DIR  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
+from dbt_ids import mono_catalog as _mono_catalog  # noqa: E402  (DBT ids, not MONO's cut ones)
 
 # Internal build artifact only — NOT under export/catalog/, so it never gets
 # swept into publish-catalog.sh's whole-directory CDN sync. edition_struct.py
@@ -281,7 +283,7 @@ def main() -> None:
     iso_filter = set(args[args.index("--iso") + 1].split(",")) if "--iso" in args else None
     scan = "--scan" in args
 
-    catalog = json.loads((API_CACHE / "dbt-catalog.json").read_text())
+    catalog = _mono_catalog()
     helloao_translations = json.loads((API_CACHE / "helloao" / "available_translations.json").read_text())["translations"]
     helloao_by_iso = defaultdict(list)
     for e in helloao_translations:

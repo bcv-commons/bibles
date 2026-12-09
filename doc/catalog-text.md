@@ -90,3 +90,28 @@ single-concern too), and lists every real variant rather than
 pre-resolving one "best" answer — a client choosing a specific text
 format (plain text vs. structured USX/JSON) can see all its real options
 here instead of only whichever one got picked for them.
+
+## DBT ids
+
+Every `d:` id in the catalog files (`text.json`, `audio.json`, `text-route.json`,
+`overlap.json`, `edition-struct.json`) and every DBT `id` in `/dbt/<iso>/media.json` is DBT's
+own bible id, the one `https://4.dbt.io/api/bibles/<id>` answers to. `make dbt-ids-check`
+fails the build otherwise (run before `publish-dbt` and `publish-catalog`).
+
+Until 2026-12-09 some ids were published cut to 6 characters, as MONO's `dbt/_catalog.json`
+still has them: `FIN38C` for DBT's `FIN38CB`, `ENGNKJ` for `ENGNKJV`, `KDEDVR` for
+`KDEDVRNT`. DBT doesn't know the cut ids (reported by bibel-wiki), and 11 editions were listed
+twice, once under each id. A cut id could also stand for several DBT bibles: `CMOBSC` for
+`CMOBSCK` and `CMOBSCM`, `PESNMV` for `PESNMV09`; `INDALA`'s OT was `INDALAO`.
+
+**[`catalog/dbt-id-aliases.json`](https://cdn.bibel.wiki/catalog/dbt-id-aliases.json)**
+lists every cut id (21) with the DBT id(s) it stood for:
+
+```json
+{"about": "...", "aliases": {"CMOBSC": ["CMOBSCK", "CMOBSCM"], "FIN38C": ["FIN38CB"], ...}}
+```
+
+A client holding an old id looks it up there; where it lists several, the language's
+`text.json`/`audio.json` tell them apart. About 40 rows of MONO's catalog are under ids DBT's
+listing doesn't have at all (`ARBAKI`, `TZMWYI`, ...): our key can't see them, so they keep
+MONO's id and are not checked. Code: `pipeline/core/dbt_ids.py`.

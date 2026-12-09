@@ -53,6 +53,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from paths import API_CACHE, CATALOG_DIR, EXPORT, HELLOAO_AUDIO_FILE, INTERNAL_DATA  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
+from dbt_ids import mono_catalog as _mono_catalog  # noqa: E402  (DBT ids, not MONO's cut ones)
 
 DBT_CATALOG_URL = "https://cdn.bibel.wiki/dbt/_catalog.json"
 PKF_MANIFEST_URL = "https://cdn.bibel.wiki/pkf/manifest.json"
@@ -68,7 +70,7 @@ NT_BOOKS = {"MAT", "MRK", "LUK", "JHN", "ACT", "ROM", "1CO", "2CO", "GAL", "EPH"
 
 
 def dbt_rows():
-    catalog = json.loads((API_CACHE / "dbt-catalog.json").read_text())
+    catalog = _mono_catalog()
     counts = defaultdict(int)
     for row in catalog["versions"]:
         iso, canon = row[0], row[2]

@@ -28,6 +28,8 @@ from compare_all import all_candidates, OPENBIBLE_PROJECTS_FILE, OPENBIBLE_EDITI
 import edition_script  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from paths import API_CACHE, CATALOG_DIR, COMPARISON_RESULTS_DIR, EXPORT  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
+from dbt_ids import mono_catalog as _mono_catalog  # noqa: E402  (DBT ids, not MONO's cut ones)
 
 # All editions in one file: internal only (1.3 MB). What we publish is one file per language,
 # catalog/<iso[0]>/<iso>/edition-struct.json (2026-10-26: clients work with one to a few languages).
@@ -107,7 +109,7 @@ def main() -> None:
         print("[edition-struct] pass --scan")
         return
 
-    catalog = json.loads((API_CACHE / "dbt-catalog.json").read_text())
+    catalog = _mono_catalog()
     helloao_translations_list = json.loads((API_CACHE / "helloao" / "available_translations.json").read_text())["translations"]
     helloao_translations = {e["id"]: e for e in helloao_translations_list}
     helloao_by_iso = defaultdict(list)

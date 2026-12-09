@@ -5668,7 +5668,7 @@
       "dbt": false
     },
     "NKJV": {
-      "dbt": "ENGNKJ"
+      "dbt": "ENGNKJV"
     },
     "NLT": {
       "note": "Holy Sanctuary version",
@@ -7474,7 +7474,7 @@
   },
   "gud": {
     "BSCI": {
-      "dbt": "GUDBSC"
+      "dbt": "GUDBSCI"
     }
   },
   "gue": {
@@ -19883,7 +19883,7 @@
   "tri": {
     "UFM": {},
     "UFM2": {
-      "dbt": "TRIUFM"
+      "dbt": "TRIUFM2"
     }
   },
   "trn": {

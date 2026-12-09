@@ -60,6 +60,8 @@ from edition_formats import FORMATS, USJ_ONLY, write_meta  # noqa: E402
 from verse_text import extract_usj  # noqa: E402  (on sys.path via generate_ebible_chapters)
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from paths import API_CACHE, DOWNLOADS, EXPORT  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
+from dbt_ids import mono_catalog as _mono_catalog  # noqa: E402  (DBT ids, not MONO's cut ones)
 
 REPO = "https://www.crosswire.org/ftpmirror/pub/sword"
 CACHE = DOWNLOADS / "crosswire"
@@ -314,7 +316,7 @@ def find_duplicate(iso: str, samples: dict) -> tuple[dict | None, list]:
     others = [("helloao", t["id"]) for t in eb.helloao_translations() if t.get("language") == iso]
     for root in OWN_USJ:
         others += [(root.name.replace("-usj", ""), str(d)) for d in sorted((root / iso).glob("*")) if d.is_dir()]
-    for row in json.loads(DBT_CATALOG.read_text())["versions"]:
+    for row in _mono_catalog()["versions"]:
         if row[0] == iso:
             for f in row[3:]:
                 kind, _, rest = f.partition(":")

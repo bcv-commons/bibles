@@ -379,20 +379,13 @@ class IndependentCacheDataSorter:
         return bool(resolved_of(self.resolved_timing, iso, {self.normalize_fileset_id(fileset_id)}))
 
     def normalize_bible_abbr(self, abbr: str) -> str:
-        """
-        Normalize bible abbreviation to 6 letters.
+        """DBT's bible id, unchanged.
 
-        The 7th character (if present) indicates canon: N=NT, O=OT, C=FULL
-        We strip it since we have a separate canon field.
-
-        Examples:
-            INDALA -> INDALA (already 6 letters)
-            INDALAO -> INDALA (strip O)
-            INDALAN -> INDALA (strip N)
+        Until 2026-12-09 this cut ids to 6 characters, on the assumption that a 7th character
+        only marks the testament. It doesn't: FIN38CB, ENGNKJV and KDEDVRNT are whole ids that
+        DBT knows only in full, and INDALA/INDALAO, CMOBSCK/CMOBSCM, PESNMV/PESNMV09 are pairs
+        of DBT bibles the cut merged into one (reported by bibel-wiki: FIN38C resolved nowhere).
         """
-        if len(abbr) > 6:
-            # Strip the 7th character (canon indicator)
-            return abbr[:6]
         return abbr
 
     # Real priority order for audio fileset variants of the same edition,

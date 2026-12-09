@@ -57,6 +57,8 @@ from collections import defaultdict
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from paths import API_CACHE, DOWNLOADS, CATALOG_DIR, EXPORT, HELLOAO_BOOK_COMPLETENESS_FILE, OPENBIBLE_EDITIONS_FILE  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
+from dbt_ids import mono_catalog as _mono_catalog  # noqa: E402  (DBT ids, not MONO's cut ones)
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "research"))
 from confirm_text_availability import resolve_fileset  # noqa: E402
 
@@ -73,7 +75,7 @@ OPENBIBLE_PROJECTS_URL = "https://openbible-api-1.biblica.com/projects"
 
 
 def dbt_rows():
-    catalog = json.loads((API_CACHE / "dbt-catalog.json").read_text())
+    catalog = _mono_catalog()
     counts = defaultdict(int)
     for row in catalog["versions"]:
         iso, canon = row[0], row[2]
@@ -351,7 +353,7 @@ def main():
     # ND licence, or on helloAO under another language code, ...).
     isos_with_any_row = {iso for (iso, canon, source) in all_counts}
     pending_ebible = set()
-    for row in json.loads((API_CACHE / "dbt-catalog.json").read_text())["versions"]:
+    for row in _mono_catalog()["versions"]:
         iso = row[0]
         if iso in isos_with_any_row:
             continue

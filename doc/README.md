@@ -89,6 +89,10 @@ its text/audio, in what format(s)." Narrower and more mechanical than
 should start with those two instead and only reach for these when you
 need DBT's own routing detail.
 
+Every DBT id in the catalog is DBT's own (`4.dbt.io/api/bibles/<id>`). Ids published cut to 6
+characters before 2026-12-09 (`FIN38C` for `FIN38CB`) are listed in
+**[`dbt-id-aliases.json`](catalog-text.md#dbt-ids)**.
+
 A partial DBT edition's book set (e.g. `PORALM`: 4 NT books + 1 Tanakh book)
 can't be assumed from an `"nt"`/`"ot"` canon label: its books and chapters
 are in [`books.json`](catalog-books.md#dbt-book-coverage-from-a-fileset)

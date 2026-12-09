@@ -53,6 +53,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "core"))
 import download_language_content as dl  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from paths import API_CACHE, EXPORT, TEXT_AVAILABILITY_FILE  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
+from dbt_ids import mono_catalog as _mono_catalog  # noqa: E402  (DBT ids, not MONO's cut ones)
 
 CATALOG_URL = "https://cdn.bibel.wiki/dbt/_catalog.json"
 CATALOG_CACHE = API_CACHE / "dbt-catalog.json"
@@ -83,12 +85,12 @@ def fetch_catalog() -> dict:
         catalog = json.loads(raw)
         CATALOG_CACHE.parent.mkdir(parents=True, exist_ok=True)
         CATALOG_CACHE.write_bytes(raw)
-        return catalog
+        return _mono_catalog()
     except Exception as e:
         if CATALOG_CACHE.exists():
             print(f"[confirm-text] live catalog fetch failed ({e}), using cached copy "
                   f"({CATALOG_CACHE})", file=sys.stderr)
-            return json.loads(CATALOG_CACHE.read_text())
+            return _mono_catalog()
         raise
 
 

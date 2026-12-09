@@ -38,6 +38,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "research"))
 from diagnose_all import fetch_for_id  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from paths import API_CACHE, ALL_COMPARISONS_FILE  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
+from dbt_ids import mono_catalog as _mono_catalog  # noqa: E402  (DBT ids, not MONO's cut ones)
 
 CONFIRM = {"ot": [("GEN", 1), ("PSA", 51), ("RUT", 1)],
            "nt": [("MRK", 1), ("JHN", 3), ("REV", 15)]}
@@ -102,7 +104,7 @@ def main():
     only = set(args[args.index("--iso") + 1].split(",")) if "--iso" in args else None
     workers = int(args[args.index("--workers") + 1]) if "--workers" in args else 6
     data = json.loads(ALL_COMPARISONS_FILE.read_text())
-    catalog = json.loads((API_CACHE / "dbt-catalog.json").read_text())
+    catalog = _mono_catalog()
     env, bucket = rclone_env()
     todo = [e for k, e in sorted(data.items())
             if e.get("status") == "compared" and not (only and e["iso"] not in only)
