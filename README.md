@@ -9,14 +9,16 @@ stories or apps, starts from here and is coordinated through here.
 
 - **Collect** every Bible edition we can freely collect, from every source we know of, into
   one catalog. Where a source's licence allows it and the source isn't directly usable, we
-  republish the text ourselves on `cdn.bibel.wiki`.
+  republish the text ourselves on `cdn.bibel.wiki`. Every edition carries its licence, as
+  an SPDX id where the source names one.
 - **Compare** editions across sources by their actual text. Same translation, a spelling or
   dialect variant, or a different translation is measured, never assumed. A client is
   never shown the same text twice under two names, and never misses a real second option.
 - **Define** how to read an edition: one canonical text per edition, one extraction rule,
   one tokenizer and one fingerprint, in Python and JavaScript
   ([`tools/verse-text`](tools/verse-text/)). Every project that refers to a word or a verse
-  refers to the same thing.
+  refers to the same thing. Versification maps (`_vrs/`) take any edition's verse
+  numbering to the English and the Hebrew schemes, the Septuagint and Vulgate included.
 - **Coordinate** the projects that build on the editions. They publish their results next
   to ours, keyed to our catalog and fingerprints, and we list what they have done:
 
@@ -25,6 +27,7 @@ stories or apps, starts from here and is coordinated through here.
   | audio-sync | verse timing for audio | `cdn.bibel.wiki/align/` |
   | video-sync | timing for Open Bible Stories videos | `cdn.bibel.wiki/obs-video/` |
   | lexeme-aligner | word alignments, keyed on our text fingerprints | its own datasets |
+  | bcv-query | Bible study search anchored on the original Hebrew and Greek; its checks have corrected our versification maps | its own repo |
   | make-tanakh | drafts of new translations from the Hebrew and Greek, the BSB assisting; contributed written tokens to `tools/verse-text` | its own repo |
   | demo-bibel-wiki | reading, listening and story app ([demo.bibel.wiki](https://demo.bibel.wiki/)) | uses the catalog |
 
@@ -34,7 +37,7 @@ stories or apps, starts from here and is coordinated through here.
 
 | Source | What it gives | How |
 |---|---|---|
-| PKF (`se-regional-pwa`) | text and versification per language; verse timing, and its own audio with timing for 115 languages | linked |
+| PKF (`se-regional-pwa`) | text per chapter (Sofria) and versification per language; verse timing, and its own audio with timing for 115 languages | linked |
 | helloAO (bible.helloao.org) | text for over 1,200 editions; audio for BSB | linked |
 | openbible (Biblica) and audiobiblia.org | text; audiobiblia's BLL audio | republished |
 | eBible.org | editions helloAO doesn't carry | republished |
@@ -48,7 +51,9 @@ by [Faith Comes By Hearing](https://www.faithcomesbyhearing.com/), is the one so
 needs your own API key. It is also what opens up audio: without it there are very few Bible
 audio recordings, and with it there are thousands, many with verse timing. We catalog DBT
 fully, so you can see what a key would give you before you get one. Fetching DBT's text,
-audio and timing is done with your key, straight from DBT; we never republish it.
+audio and timing is done with your key, straight from DBT; we never republish it. Our
+catalog uses DBT's own bible ids (`FIN38CB`, not the 6-character `FIN38C` some older
+clients use); [`catalog/dbt-id-aliases.json`](doc/catalog-text.md#dbt-ids) maps the old ids.
 
 Full detail on each source, and the default order when several have the same text:
 [`doc/sources.md`](doc/sources.md).
@@ -70,6 +75,8 @@ early days, and it will quickly show more of what bcv-commons offers.
 - **Audio and verse timing:** [`doc/dbt-timing.md`](doc/dbt-timing.md), with the client
   code in [`tools/get-audio/`](tools/get-audio/).
 - **Reading verse text the shared way:** [`tools/verse-text/`](tools/verse-text/).
+- **Verse numbering across editions:** [`doc/vrs-maps.md`](doc/vrs-maps.md) and
+  [`doc/vrs-index.md`](doc/vrs-index.md).
 - **Building on the editions** (a new project, or publishing results for an edition): talk
   to us first, so your results are keyed to the catalog and fingerprints and we can list
   them.
